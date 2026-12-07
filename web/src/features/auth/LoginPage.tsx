@@ -41,7 +41,8 @@ export function LoginPage() {
   })
 
   if (status === 'restoring') return <FullScreenLoader label="Recuperando la sesión…" />
-  if (status === 'authenticated') return <Navigate to={returnTo} replace />
+  // Offline: the device's last user keeps working (ADR 0021); there is no way to log in without the API anyway.
+  if (status === 'authenticated' || status === 'offline') return <Navigate to={returnTo} replace />
 
   const onSubmit = handleSubmit(async (values) => {
     setServerError(null)

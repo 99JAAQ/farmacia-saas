@@ -1,4 +1,5 @@
 import { LogOut } from 'lucide-react'
+import { OfflineBanner } from './OfflineBanner'
 import { useStockAlertCount } from '@/features/inventory/alerts'
 import { LowStockNotice } from '@/features/inventory/StockAlertsWatcher'
 import { can } from '@/features/auth/permissions'
@@ -17,11 +18,11 @@ import { sectionsFor } from './navigation'
  * Both read the same sections, filtered by the user's permissions.
  */
 export function AppLayout() {
-  const { user, logout } = useAuth()
+  const { user, status, logout } = useAuth()
   const sections = sectionsFor(user)
   const pharmacy = usePharmacy()
   // Live updates for every screen of a pharmacy's user (the hub refuses the platform administrator).
-  useRealtime(user?.pharmacyId != null && !user.mustChangePassword)
+  useRealtime(status === 'authenticated' && user?.pharmacyId != null && !user.mustChangePassword)
   const roles = user?.roles.map((role) => roleLabels[role]).join(', ')
   const watchesStock = can(user, 'manageInventory')
   const alertCount = useStockAlertCount(watchesStock)
@@ -89,7 +90,8 @@ export function AppLayout() {
       </header>
 
       <main className="mx-auto w-full max-w-6xl px-4 py-6 md:px-8 md:py-8">
-        {watchesStock && <LowStockNotice />}
+        <OfflineBanner />
+        {watchesStock && status === 'authenticated' && <LowStockNotice />}
         <Outlet />
       </main>
     </div>

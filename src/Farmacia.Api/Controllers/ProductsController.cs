@@ -3,6 +3,7 @@ using Farmacia.Application.Products;
 using Farmacia.Application.Products.AddSaleUnit;
 using Farmacia.Application.Products.CreateProduct;
 using Farmacia.Application.Products.GetCatalog;
+using Farmacia.Application.Products.GetPosCatalog;
 using Farmacia.Application.Products.GetProductBatches;
 using Farmacia.Application.Products.GetProductById;
 using Farmacia.Application.Products.SearchProducts;
@@ -46,6 +47,17 @@ public sealed class ProductsController(ISender sender) : ControllerBase
     public async Task<IActionResult> Search(
         [FromQuery] string? search, [FromQuery] bool includeInactive, CancellationToken cancellationToken) =>
         Ok(await sender.Send(new SearchProductsQuery(search, includeInactive), cancellationToken));
+
+    /// <summary>
+    /// Everything the POS can sell, for the browser to keep and search without internet (ADR 0021). Cash operators
+    /// only: no stock and no costs in it.
+    /// </summary>
+    [HttpGet("pos-catalog")]
+    [Authorize(Policy = Policies.OperateCash)]
+    [ProducesResponseType<IReadOnlyList<ProductDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> PosCatalog(CancellationToken cancellationToken) =>
+        Ok(await sender.Send(new GetPosCatalogQuery(), cancellationToken));
 
     /// <summary>The catalog screen: products with their stock (sellable and expired units, nearest expiration).</summary>
     [HttpGet("catalog")]

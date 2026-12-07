@@ -58,6 +58,14 @@ Todas las llamadas pasan por `api<T>(url, options)`, que:
 - **Al cerrar sesión se limpia la caché de TanStack Query**, para que el siguiente usuario no vea datos del anterior.
 - **El menú (`AppLayout`) muestra solo los enlaces permitidos**, con `can(user, policy)` de `permissions.ts`. Las secciones (ruta, nombre, ícono, política) están en una sola lista, `components/navigation.ts`, que usan la barra lateral y los accesos directos del inicio.
 
+### Sin conexión (fase 6, ADR 0021)
+
+- **PWA con `vite-plugin-pwa`:** el service worker guarda los archivos de la app (no la API), así que una recarga sin internet abre la app. Se registra en `main.tsx` (sin script inline, por la CSP) y solo en el build de producción. El manifiesto (`/manifest.webmanifest`, instalable, abre en `/vender`) lo sirve la API con su tipo MIME (`WebHosting.ContentTypes`).
+- **IndexedDB (`src/lib/offline/db.ts`, librería `idb`):** el catálogo del POS, el identificador del equipo (`device.ts`, un UUID v7 de `uuid.ts`) y el último usuario. Nunca un token. Se pide almacenamiento persistente para que el navegador no lo borre por falta de espacio.
+- **Estado `offline` de la sesión:** si al cargar la página la API no responde (error de red, no un 401), `AuthProvider` sigue con el último usuario del equipo. `RequireAuth` lo deja pasar y el login lo devuelve a la página. Al volver la red (`online`), intenta recuperar la sesión real. Al cerrar sesión, el equipo olvida al usuario.
+- **`OfflineBanner`** dice que no hay internet y qué sigue funcionando. `useOnline` refleja lo que cree el navegador; para la cola de ventas, una petición fallida cuenta como sin conexión.
+- **Catálogo del POS (`features/sales/posCatalog.ts`):** `GET /api/products/pos-catalog` reemplaza la copia guardada (un descontinuado desaparece); sin red, se usa la copia. `searchCatalog` busca en el navegador con las reglas del servidor (código de barras exacto; nombre o principio activo sin tildes ni mayúsculas). El aviso de tiempo real `catalog` lo refresca.
+
 Rutas actuales (`src/router.tsx`):
 
 | Ruta | Política | Pantalla |

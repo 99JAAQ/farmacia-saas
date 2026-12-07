@@ -15,7 +15,7 @@ const keysByTopic: Record<string, QueryKey[]> = {
   sales: [['sales'], ['cash-sessions']],
   // Stock lives under products: the catalog, a product's batches and kardex, and the POS search.
   stock: [['products']],
-  catalog: [['products'], ['categories']],
+  catalog: [['products'], ['categories'], ['pos-catalog']],
   purchases: [['purchases']],
   cash: [['cash-sessions'], ['sales']],
   // A customer's account and statement, and who owes.

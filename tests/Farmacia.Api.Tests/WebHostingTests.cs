@@ -36,6 +36,15 @@ public class WebHostingTests(ApiFactory api)
         Assert.Contains("farmacia", await response.Content.ReadAsStringAsync());
     }
 
+    [Fact]
+    public async Task ThePwaManifest_IsServedWithItsType_SoTheBrowserOffersToInstallTheApp()
+    {
+        var response = await api.CreateHttpsClient().GetAsync("/manifest.webmanifest");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("application/manifest+json", response.Content.Headers.ContentType?.MediaType);
+    }
+
     [Theory]
     [InlineData("/api/no-existe")]
     [InlineData("/api")]

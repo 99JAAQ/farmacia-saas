@@ -56,7 +56,7 @@ app.UseHttpsRedirection();
 
 // The React build (wwwroot, copied by the Dockerfile): public files, served before authentication runs.
 app.UseDefaultFiles(); // "/" serves index.html
-app.UseStaticFiles();
+app.UseStaticFiles(new StaticFileOptions { ContentTypeProvider = WebHosting.ContentTypes() });
 
 // Explicit, and after the static files: otherwise minimal hosting adds routing at the very start, the SPA fallback
 // matches /assets/app.js first, and the static files middleware skips any request that already has an endpoint

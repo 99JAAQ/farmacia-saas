@@ -13,6 +13,17 @@ public static class WebHosting
     /// </summary>
     public const string SpaFallbackPattern = "{*path:regex(^(?!api/|api$|hubs/|health$|openapi/|scalar).*$)}";
 
+    /// <summary>
+    /// The usual types, plus the PWA's manifest (ADR 0021). ASP.NET Core does not know .webmanifest: without it the file
+    /// is not served and the fallback answers index.html, so the browser would not offer to install the app.
+    /// </summary>
+    public static Microsoft.AspNetCore.StaticFiles.FileExtensionContentTypeProvider ContentTypes()
+    {
+        var provider = new Microsoft.AspNetCore.StaticFiles.FileExtensionContentTypeProvider();
+        provider.Mappings[".webmanifest"] = "application/manifest+json";
+        return provider;
+    }
+
     public static WebApplication UseSecurityHeaders(this WebApplication app)
     {
         app.Use(async (context, next) =>

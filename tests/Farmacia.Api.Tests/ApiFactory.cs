@@ -56,6 +56,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         File.WriteAllText(Path.Combine(path, "index.html"), "<!doctype html><title>Farmacia de prueba</title><div id=\"root\"></div>");
         Directory.CreateDirectory(Path.Combine(path, "assets"));
         File.WriteAllText(Path.Combine(path, "assets", "app-abc123.js"), "console.log('farmacia')");
+        File.WriteAllText(Path.Combine(path, "manifest.webmanifest"), "{\"name\":\"Farmacia\"}");
         return path;
     }
 
