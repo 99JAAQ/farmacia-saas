@@ -41,6 +41,13 @@ param monthlyBudgetUsd int = 5
 @description('First day of the current month (yyyy-MM-01): budgets cannot start in the past.')
 param budgetStartDate string = '${utcNow('yyyy-MM')}-01'
 
+@description('''
+Create the budget. Only the first time: Azure refuses to change a budget's start date, and the default above moves
+every month, so redeploying it in a later month fails. The deploy workflow passes false once it exists (incremental
+mode leaves it as it is).
+''')
+param deployBudget bool = true
+
 // The region is part of the suffix: a name stays tied to the region it was first created in (even by a failed
 // attempt), so moving to another region must give new names.
 var suffix = uniqueString(resourceGroup().id, location)
@@ -233,7 +240,7 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = if (deployApp) {
 }
 
 // --- Safety net: an email before the demo costs anything ----------------------------------------------------------
-resource budget 'Microsoft.Consumption/budgets@2023-11-01' = {
+resource budget 'Microsoft.Consumption/budgets@2023-11-01' = if (deployBudget) {
   name: 'budget-${appName}'
   properties: {
     category: 'Cost'

@@ -59,6 +59,16 @@ jobs:
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
 
+      - name: Does the budget exist? (its start date cannot be changed, so it is created only once)
+        id: budget
+        run: |
+          id="/subscriptions/$(az account show --query id -o tsv)/resourceGroups/$RG/providers/Microsoft.Consumption/budgets/budget-farmacia"
+          if az rest --method get --url "https://management.azure.com$id?api-version=2023-11-01" > /dev/null 2>&1; then
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Infrastructure, first pass (everything but the app)
         id: infra
         run: |
@@ -67,6 +77,7 @@ jobs:
                deployerObjectId="${{ vars.DEPLOYER_OBJECT_ID }}" \
                sqlAdminObjectId="${{ vars.SQL_ADMIN_GROUP_ID }}" sqlAdminLogin="${{ vars.SQL_ADMIN_GROUP_NAME }}" \
                bootstrapAdminEmail="${{ vars.BOOTSTRAP_ADMIN_EMAIL }}" budgetEmail="${{ vars.BUDGET_EMAIL }}" \
+               deployBudget="${{ steps.budget.outputs.deploy }}" \
             --query properties.outputs -o json > outputs.json
           for key in keyVaultName sqlServerFqdn databaseName appIdentityName appIdentityClientId containerAppName; do
             echo "$key=$(jq -r ".$key.value" outputs.json)" >> "$GITHUB_OUTPUT"
@@ -128,6 +139,7 @@ jobs:
                deployerObjectId="${{ vars.DEPLOYER_OBJECT_ID }}" \
                sqlAdminObjectId="${{ vars.SQL_ADMIN_GROUP_ID }}" sqlAdminLogin="${{ vars.SQL_ADMIN_GROUP_NAME }}" \
                bootstrapAdminEmail="${{ vars.BOOTSTRAP_ADMIN_EMAIL }}" budgetEmail="${{ vars.BUDGET_EMAIL }}" \
+               deployBudget="${{ steps.budget.outputs.deploy }}" \
             --query properties.outputs.appUrl.value -o tsv)
           echo "url=$url" >> "$GITHUB_OUTPUT"
 
