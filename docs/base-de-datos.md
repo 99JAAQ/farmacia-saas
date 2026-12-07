@@ -305,6 +305,7 @@ Los demás índices aceleran consultas frecuentes: lotes de un producto por venc
 | `SaleReturnItems.Disposition` | 1 = Vuelve al inventario, 2 = Se descarta |
 | `SupplierPayments.Method` | 1 = Transferencia, 2 = Efectivo (de la caja fuerte), 3 = Cheque |
 | `DocumentCounters.Document` | 1 = Tiquete de venta, 2 = Devolución, 3 = Abono |
+| `SaleDiscrepancies.Type` | 1 = Precio distinto, 2 = Stock insuficiente, 3 = Producto descontinuado, 4 = Turno ya cerrado |
 | `CreditEntries.Type` | 1 = Fiado (venta), 2 = Abono, 3 = Devolución de algo fiado |
 
 ## Los consecutivos (tiquetes y devoluciones)
@@ -374,6 +375,7 @@ Están en `src/Farmacia.Infrastructure/Persistence/Migrations`, en orden:
 | `AllowUsersWithoutPharmacy` | `AspNetUsers.PharmacyId` admite nulos, para el administrador de la plataforma (editada a mano: `Down` se detiene si hay usuarios sin farmacia, en vez de asignarles `Guid.Empty`) |
 | `AddUserStatus` | `AspNetUsers.IsActive` y `MustChangePassword` (editada a mano: `IsActive` con `defaultValue: true`, para no desactivar a los usuarios existentes) |
 | `AddProductMinimumStock` | `Products.MinimumStock` (opcional, en unidades base): por debajo, el producto aparece en las alertas |
+| `AddCounterSales` | `Sales.DeviceId` y `ReceivedAt` (ventas que llegan de la cola del POS), `TicketNumberBlocks` (bloques de números por equipo) y `SaleDiscrepancies` (inconsistencias para el dueño). Editada a mano: las dos tablas nuevas entran a la política de Row-Level Security |
 
 Comandos (desde la raíz del repo):
 

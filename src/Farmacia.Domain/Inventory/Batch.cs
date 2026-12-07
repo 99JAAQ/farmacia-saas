@@ -83,6 +83,19 @@ public class Batch : TenantEntity
     }
 
     /// <summary>
+    /// The part of a counter sale that no sellable batch could cover (ADR 0021): the units already left the shelf,
+    /// so they are taken from this batch even if it goes negative or expired. Never used for an online sale, where
+    /// the stock is checked first (<see cref="Sell"/>); the sale records a discrepancy for the owner to review.
+    /// </summary>
+    public StockMovement SellBeyondStock(int quantity, DateTimeOffset soldAt, Guid saleId, Guid? soldBy = null)
+    {
+        if (quantity <= 0)
+            throw new DomainException("La cantidad vendida debe ser mayor que cero.");
+
+        return ApplyChange(StockMovementType.Sale, -quantity, soldAt, saleId, notes: "Venta sin stock suficiente (registrada desde el mostrador)", soldBy);
+    }
+
+    /// <summary>
     /// Units a customer returned go back into this batch. An expired batch does not take them back: they could not be
     /// sold again, so the return must discard them.
     /// </summary>

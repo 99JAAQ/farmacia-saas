@@ -25,6 +25,12 @@ public interface IBatchRepository
     /// <summary>Tracked: writing it off or adjusting it is saved, with its kardex entry, by the next SaveChanges.</summary>
     Task<Batch?> GetByIdAsync(Guid pharmacyId, Guid batchId, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// For a counter sale (ADR 0021), tracked: the batches with stock, plus each product's latest-expiring batch even
+    /// if it is empty, so a sale beyond the stock still has a batch to go negative on.
+    /// </summary>
+    Task<IReadOnlyList<Batch>> GetForCounterSaleAsync(Guid pharmacyId, IReadOnlyCollection<Guid> productIds, CancellationToken cancellationToken);
+
     /// <summary>Batches with units that expire on or before the date (already expired ones included), read-only.</summary>
     Task<IReadOnlyList<Batch>> ListInStockExpiringByAsync(Guid pharmacyId, DateOnly date, CancellationToken cancellationToken);
 

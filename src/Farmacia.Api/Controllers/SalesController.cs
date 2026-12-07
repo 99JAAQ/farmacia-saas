@@ -3,7 +3,9 @@ using Farmacia.Application.Sales;
 using Farmacia.Application.Sales.GetSaleById;
 using Farmacia.Application.Sales.GetSaleByNumber;
 using Farmacia.Application.Sales.ListSales;
+using Farmacia.Application.Sales.RecordCounterSale;
 using Farmacia.Application.Sales.RegisterSale;
+using Farmacia.Application.Sales.ReserveTicketNumbers;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -58,7 +60,57 @@ public sealed class SalesController(ISender sender) : ControllerBase
             new RegisterSaleCommand(request.Lines, request.Payments, request.PrescriptionChecked, request.CustomerId), cancellationToken);
         return CreatedAtAction(nameof(GetById), new { id = ticket.Id }, ticket);
     }
+
+    /// <summary>
+    /// A block of ticket numbers for this device (ADR 0021): the POS numbers its sales from it, with or without internet.
+    /// </summary>
+    [HttpPost("number-blocks")]
+    [ProducesResponseType<TicketNumberBlockDto>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> ReserveNumbers(ReserveTicketNumbersCommand command, CancellationToken cancellationToken)
+    {
+        var block = await sender.Send(command, cancellationToken);
+        return StatusCode(StatusCodes.Status201Created, block);
+    }
+
+    /// <summary>
+    /// A sale from the POS's queue (ADR 0021), made at the counter with or without internet. PUT because the device
+    /// chose the Id: sending it again is safe. 201 the first time, 200 when it had already arrived. A mismatch with
+    /// the server (price, stock, discontinued product, closed shift) never rejects it: it is recorded for the owner.
+    /// </summary>
+    /// <response code="400">The number is not from this device's blocks, or the sale cannot have happened as sent.</response>
+    /// <response code="403">The shift is another cashier's.</response>
+    /// <response code="409">The same sale or the same batch is being saved at that very moment: retry.</response>
+    [HttpPut("{id:guid}")]
+    [ProducesResponseType<SaleDto>(StatusCodes.Status201Created)]
+    [ProducesResponseType<SaleDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> RecordFromCounter(Guid id, RecordCounterSaleRequest request, CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(
+            new RecordCounterSaleCommand(
+                id, request.DeviceId, request.Number, request.CashSessionId, request.SoldAt, request.Lines, request.Payments,
+                request.PrescriptionChecked),
+            cancellationToken);
+
+        return result.Created
+            ? CreatedAtAction(nameof(GetById), new { id }, result.Sale)
+            : Ok(result.Sale);
+    }
 }
+
+/// <param name="Number">From one of this device's blocks (POST number-blocks).</param>
+/// <param name="SoldAt">When it was sold at the counter, with the offset (Colombia: -05:00).</param>
+public sealed record RecordCounterSaleRequest(
+    Guid DeviceId,
+    long Number,
+    Guid CashSessionId,
+    DateTimeOffset SoldAt,
+    IReadOnlyList<CounterSaleLineInput> Lines,
+    IReadOnlyList<CounterSalePaymentInput> Payments,
+    bool PrescriptionChecked);
 
 /// <param name="Payments">For cash, the amount the customer handed over; the change is computed.</param>
 /// <param name="CustomerId">Required to take part of the sale on credit ("Credit" payment).</param>

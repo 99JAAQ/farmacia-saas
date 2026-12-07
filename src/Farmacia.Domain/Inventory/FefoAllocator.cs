@@ -4,6 +4,9 @@ namespace Farmacia.Domain.Inventory;
 
 public sealed record BatchAllocation(Batch Batch, int Quantity);
 
+/// <param name="Shortfall">Units that no sellable batch could cover (0 when the stock was enough).</param>
+public sealed record FefoPlan(IReadOnlyList<BatchAllocation> Allocations, int Shortfall);
+
 /// <summary>
 /// Domain service: decides which batches a sale takes stock from, First Expired, First Out.
 /// It only plans; the caller applies each allocation with <see cref="Batch.Sell"/>.
@@ -11,6 +14,20 @@ public sealed record BatchAllocation(Batch Batch, int Quantity);
 public static class FefoAllocator
 {
     public static IReadOnlyList<BatchAllocation> Allocate(IEnumerable<Batch> batches, int quantity, DateOnly date)
+    {
+        var plan = AllocateAvailable(batches, quantity, date);
+        if (plan.Shortfall > 0)
+            throw new DomainException($"Stock insuficiente: disponible {quantity - plan.Shortfall}, solicitado {quantity}.");
+
+        return plan.Allocations;
+    }
+
+    /// <summary>
+    /// Like <see cref="Allocate"/>, but never refuses: it takes what the sellable batches have and reports the rest as
+    /// a shortfall. For sales that already happened at the counter (ADR 0021): the product left the shelf, so the
+    /// sale is recorded and the difference is reviewed, instead of rejected.
+    /// </summary>
+    public static FefoPlan AllocateAvailable(IEnumerable<Batch> batches, int quantity, DateOnly date)
     {
         if (quantity <= 0)
             throw new DomainException("La cantidad debe ser mayor que cero.");
@@ -27,23 +44,19 @@ public static class FefoAllocator
             .ThenBy(b => b.ReceivedAt)
             .ToList();
 
-        var available = candidates.Sum(b => b.Quantity);
-        if (available < quantity)
-            throw new DomainException($"Stock insuficiente: disponible {available}, solicitado {quantity}.");
-
         var allocations = new List<BatchAllocation>();
         var remaining = quantity;
 
         foreach (var batch in candidates)
         {
+            if (remaining == 0)
+                break;
+
             var taken = Math.Min(batch.Quantity, remaining);
             allocations.Add(new BatchAllocation(batch, taken));
             remaining -= taken;
-
-            if (remaining == 0)
-                break;
         }
 
-        return allocations;
+        return new FefoPlan(allocations, remaining);
     }
 }

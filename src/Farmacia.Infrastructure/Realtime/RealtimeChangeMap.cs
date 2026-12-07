@@ -55,6 +55,8 @@ public static class RealtimeChangeMap
         [typeof(SaleReturn)] = e => new(RealtimeTopics.Sales, ((SaleReturn)e).SaleId),
         [typeof(SaleReturnItem)] = Nothing,
         [typeof(SaleReturnItemBatch)] = Nothing,
+        [typeof(SaleDiscrepancy)] = e => new(RealtimeTopics.Discrepancies, ((SaleDiscrepancy)e).SaleId),
+        [typeof(TicketNumberBlock)] = Nothing,
 
         // Credit ("fiado"): by customer, so the customer's page refreshes
         [typeof(CreditAccount)] = e => new(RealtimeTopics.Credit, ((CreditAccount)e).CustomerId),

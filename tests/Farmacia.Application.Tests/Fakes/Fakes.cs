@@ -147,6 +147,9 @@ public sealed class InMemoryBatchRepository : IBatchRepository
 {
     public List<Batch> Items { get; } = [];
 
+    public Task<IReadOnlyList<Batch>> GetForCounterSaleAsync(Guid pharmacyId, IReadOnlyCollection<Guid> productIds, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<Batch>>(Items.Where(b => b.PharmacyId == pharmacyId && productIds.Contains(b.ProductId)).ToList());
+
     public Task<IReadOnlyList<Batch>> ListInStockExpiringByAsync(Guid pharmacyId, DateOnly date, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<Batch>>(Items
             .Where(b => b.PharmacyId == pharmacyId && b.Quantity > 0 && b.ExpirationDate <= date)
@@ -295,6 +298,12 @@ public sealed class FakeDocumentNumberSequence : IDocumentNumberSequence
     {
         _last[(pharmacyId, document)] = _last.GetValueOrDefault((pharmacyId, document)) + 1;
         return Task.FromResult(_last[(pharmacyId, document)]);
+    }
+    public Task<(long First, long Last)> ReserveBlockAsync(Guid pharmacyId, NumberedDocument document, int size, CancellationToken cancellationToken)
+    {
+        var first = _last.GetValueOrDefault((pharmacyId, document)) + 1;
+        _last[(pharmacyId, document)] = first + size - 1;
+        return Task.FromResult((first, first + size - 1));
     }
 }
 

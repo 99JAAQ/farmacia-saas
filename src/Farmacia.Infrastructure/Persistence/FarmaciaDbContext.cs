@@ -35,6 +35,8 @@ public class FarmaciaDbContext(DbContextOptions<FarmaciaDbContext> options)
     public DbSet<CreditEntry> CreditEntries => Set<CreditEntry>();
     public DbSet<CreditPayment> CreditPayments => Set<CreditPayment>();
     public DbSet<DocumentCounter> DocumentCounters => Set<DocumentCounter>();
+    public DbSet<TicketNumberBlock> TicketNumberBlocks => Set<TicketNumberBlock>();
+    public DbSet<SaleDiscrepancy> SaleDiscrepancies => Set<SaleDiscrepancy>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

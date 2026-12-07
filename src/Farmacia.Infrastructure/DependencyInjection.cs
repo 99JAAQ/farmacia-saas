@@ -52,6 +52,8 @@ public static class DependencyInjection
         services.AddScoped<ICreditPaymentRepository, CreditPaymentRepository>();
         services.AddScoped<IKardexReader, KardexReader>();
         services.AddScoped<IDailySalesData, DailySalesReader>();
+        services.AddScoped<ITicketNumberBlockRepository, TicketNumberBlockRepository>();
+        services.AddScoped<ISaleDiscrepancyRepository, SaleDiscrepancyRepository>();
         services.AddScoped<IDocumentNumberSequence, DocumentNumberSequence>();
         services.AddScoped<IPlatformPharmacies, PlatformPharmacies>();
         services.AddScoped<IUserAccounts, UserAccounts>();

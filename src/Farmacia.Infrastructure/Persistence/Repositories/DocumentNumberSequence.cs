@@ -32,4 +32,31 @@ internal sealed class DocumentNumberSequence(FarmaciaDbContext db) : IDocumentNu
 
         return numbers.Single();
     }
+
+    public async Task<(long First, long Last)> ReserveBlockAsync(
+        Guid pharmacyId, NumberedDocument document, int size, CancellationToken cancellationToken)
+    {
+        if (db.Database.CurrentTransaction is null)
+            throw new InvalidOperationException("Reserve document numbers inside a transaction: outside one, a failed use case would skip numbers.");
+
+        if (size <= 0)
+            throw new ArgumentOutOfRangeException(nameof(size));
+
+        var kind = (int)document;
+
+        // The same single statement as NextAsync, advancing by the whole block.
+        var numbers = await db.Database
+            .SqlQuery<long>($"""
+                MERGE DocumentCounters WITH (HOLDLOCK) AS counter
+                USING (SELECT {pharmacyId} AS PharmacyId, {kind} AS Document) AS source
+                    ON counter.PharmacyId = source.PharmacyId AND counter.Document = source.Document
+                WHEN MATCHED THEN UPDATE SET LastNumber = counter.LastNumber + {size}
+                WHEN NOT MATCHED THEN INSERT (PharmacyId, Document, LastNumber) VALUES (source.PharmacyId, source.Document, {size})
+                OUTPUT inserted.LastNumber AS [Value];
+                """)
+            .ToListAsync(cancellationToken);
+
+        var last = numbers.Single();
+        return (last - size + 1, last);
+    }
 }

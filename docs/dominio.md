@@ -155,6 +155,22 @@ Si dos ventas toman a la vez las últimas unidades del mismo lote (por ejemplo, 
 
 **Endpoints** (`/api/sales`, política `OperateCash`): `POST` cobra y responde 201 con el **tiquete completo**, no solo el id como las demás creaciones, porque el POS lo imprime enseguida; `GET {id}` devuelve un tiquete para reimprimirlo; `GET ?cashSessionId=` lista las ventas de un turno, de la más reciente a la más antigua. El tiquete no trae costos.
 
+## Ventas sin conexión (fase 6)
+
+Ver el [ADR 0021](adr/0021-vender-sin-conexion.md).
+
+- **Toda venta del POS (salvo la fiada) pasa por una cola en el navegador,** haya o no internet. La venta llega al servidor con su Id, su número y sus precios, ya decididos en el equipo.
+- **Los números salen de bloques por equipo** (`TicketNumberBlock`, 50 números, tomados del mismo contador de la farmacia). Dos equipos nunca imprimen el mismo número, y el servidor rechaza un número que no sea de un bloque del equipo que lo envía.
+- **`Sale.RecordFromCounter` registra lo que pasó en el mostrador, aunque ya no cuadre con el servidor.** Lo que no cuadra se registra como `SaleDiscrepancy` y la venta no se rechaza:
+  - el precio cobrado, distinto al del catálogo;
+  - el stock: lo que falta sale del lote que vence último, que queda en negativo (`Batch.SellBeyondStock`);
+  - un producto descontinuado;
+  - un turno que ya estaba cerrado.
+
+  Sí rechaza lo que no puede pasar en un mostrador que funciona bien: pagos que no cuadran, una presentación de otro producto, precio en cero, la fórmula sin marcar y el fiado.
+- **`FefoAllocator.AllocateAvailable`** planea lo que hay y dice cuánto faltó; `Allocate`, el de las ventas en línea, sigue rechazando si falta.
+- **El dueño revisa cada inconsistencia una sola vez** (`MarkReviewed`, con una nota obligatoria).
+
 ## Devoluciones
 
 Ver [ADR 0009](adr/0009-devoluciones-como-documento-aparte.md).

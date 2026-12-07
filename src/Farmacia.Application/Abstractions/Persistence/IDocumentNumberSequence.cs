@@ -21,4 +21,10 @@ public interface IDocumentNumberSequence
     /// back, so numbers never repeat nor skip.
     /// </summary>
     Task<long> NextAsync(Guid pharmacyId, NumberedDocument document, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Reserves <paramref name="size"/> consecutive numbers at once, for a device to use without internet (ADR 0021).
+    /// Same rules as <see cref="NextAsync"/>: inside a transaction, atomic, given back on rollback.
+    /// </summary>
+    Task<(long First, long Last)> ReserveBlockAsync(Guid pharmacyId, NumberedDocument document, int size, CancellationToken cancellationToken);
 }

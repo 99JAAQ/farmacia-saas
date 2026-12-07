@@ -31,6 +31,28 @@ internal sealed class BatchRepository(FarmaciaDbContext db) : IBatchRepository
                 g.Where(b => b.ExpirationDate >= today).Min(b => (DateOnly?)b.ExpirationDate)))
             .ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<Batch>> GetForCounterSaleAsync(
+        Guid pharmacyId, IReadOnlyCollection<Guid> productIds, CancellationToken cancellationToken)
+    {
+        var inStock = await db.Batches
+            .Where(b => b.PharmacyId == pharmacyId && productIds.Contains(b.ProductId) && b.Quantity > 0)
+            .ToListAsync(cancellationToken);
+
+        // Products whose batches are all empty (or that sold past their stock): their latest-expiring batch.
+        var withoutStock = productIds.Except(inStock.Select(b => b.ProductId)).ToList();
+        if (withoutStock.Count == 0)
+            return inStock;
+
+        var latest = await db.Batches
+            .Where(b => b.PharmacyId == pharmacyId && withoutStock.Contains(b.ProductId))
+            .GroupBy(b => b.ProductId)
+            .Select(g => g.OrderByDescending(b => b.ExpirationDate).ThenByDescending(b => b.ReceivedAt).First().Id)
+            .ToListAsync(cancellationToken);
+        var absorbing = await db.Batches.Where(b => latest.Contains(b.Id)).ToListAsync(cancellationToken);
+
+        return [.. inStock, .. absorbing];
+    }
+
     public Task<Batch?> GetByIdAsync(Guid pharmacyId, Guid batchId, CancellationToken cancellationToken) =>
         db.Batches.SingleOrDefaultAsync(b => b.PharmacyId == pharmacyId && b.Id == batchId, cancellationToken);
 
