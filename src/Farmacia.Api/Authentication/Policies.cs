@@ -83,8 +83,9 @@ public static class Policies
         Add(options, ManageCredit, Roles.Owner);
         Add(options, ManageInventory, Roles.Owner, Roles.StockKeeper);
         Add(options, PaySuppliers, Roles.Owner);
-        Add(options, ManagePharmacy, Roles.Owner);
-        Add(options, ManageUsers, Roles.Owner);
+        // Not in the public demo (ADR 0022): every visitor shares its users and its pharmacy.
+        Add(options, ManagePharmacy, OutsideDemo, Roles.Owner);
+        Add(options, ManageUsers, OutsideDemo, Roles.Owner);
         Add(options, ViewDashboard, Roles.Owner);
         Add(options, ReviewDiscrepancies, Roles.Owner);
         Add(options, ManagePlatform, Roles.PlatformAdmin);
@@ -98,5 +99,15 @@ public static class Policies
 
     /// <summary>Every named policy: one of the roles, and no temporary password pending.</summary>
     private static void Add(AuthorizationOptions options, string name, params string[] roles) =>
-        options.AddPolicy(name, policy => policy.RequireRole(roles).AddRequirements(new PasswordChangedRequirement()));
+        Add(options, name, outsideDemo: false, roles);
+
+    private const bool OutsideDemo = true;
+
+    private static void Add(AuthorizationOptions options, string name, bool outsideDemo, params string[] roles) =>
+        options.AddPolicy(name, policy =>
+        {
+            policy.RequireRole(roles).AddRequirements(new PasswordChangedRequirement());
+            if (outsideDemo)
+                policy.RequireAssertion(context => !context.User.HasClaim(ClaimNames.Demo, "true"));
+        });
 }

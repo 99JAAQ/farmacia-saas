@@ -1,4 +1,6 @@
 using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
+using Farmacia.Api.Controllers;
 using Farmacia.Api.Authentication;
 using Farmacia.Api.Development;
 using Farmacia.Api.ErrorHandling;
@@ -33,6 +35,16 @@ builder.Services.AddHealthChecks();
 builder.Services.AddSignalR();
 builder.Services.AddSingleton<IRealtimePublisher, SignalRRealtimePublisher>();
 
+// The public demo's login is anonymous and creates a session per call: a few per minute and IP are enough for a person.
+// The IP is the client's: behind Azure's ingress, the forwarded headers middleware has already put it there.
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy(AuthController.DemoLoginRateLimit, context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(1) }));
+});
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -66,6 +78,7 @@ app.UseRouting();
 // Order matters: first find out who the caller is, then decide what they may do.
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapControllers();
 app.MapHub<PharmacyHub>(PharmacyHub.Path);

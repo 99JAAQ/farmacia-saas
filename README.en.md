@@ -6,7 +6,7 @@ Management software for pharmacies in Colombia: point of sale, shift-based cash 
 
 > The full documentation is in Spanish, in [`docs/`](docs/README.md). This page is a short summary.
 
-**Live demo:** https://ca-farmacia.politemoss-136a2eb5.centralus.azurecontainerapps.io. It runs on Azure's free tiers, so the first visit after a while takes a few seconds to wake up.
+**Live demo:** https://ca-farmacia.politemoss-136a2eb5.centralus.azurecontainerapps.io. Enter as the owner, the cashier or the stock keeper with one click, no password, into a drugstore with a week of activity. The data starts over every day. The app is in Spanish. It runs on Azure's free tiers, so the first visit after a while takes a few seconds to wake up.
 
 ## Features
 

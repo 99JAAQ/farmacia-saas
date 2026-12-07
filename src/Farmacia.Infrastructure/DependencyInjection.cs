@@ -1,3 +1,4 @@
+using Farmacia.Infrastructure.Demo;
 using Farmacia.Application.Abstractions;
 using Farmacia.Application.Abstractions.Authentication;
 using Farmacia.Application.Abstractions.Persistence;
@@ -87,7 +88,12 @@ public static class DependencyInjection
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<IClock, ColombiaClock>();
         services.AddSingleton<AccessTokenIssuer>();
-        services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<AuthService>();
+        services.AddScoped<IAuthService>(provider => provider.GetRequiredService<AuthService>());
+
+        // The public demo (ADR 0022): off unless Demo:Enabled.
+        services.AddOptions<DemoOptions>().Bind(configuration.GetSection(DemoOptions.SectionName));
+        services.AddScoped<IDemoSessions, DemoSessions>();
 
         return services;
     }

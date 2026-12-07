@@ -42,6 +42,10 @@ internal sealed class AccessTokenIssuer(IOptions<JwtOptions> options, TimeProvid
         if (user.MustChangePassword)
             descriptor.Claims[ClaimNames.MustChangePassword] = "true";
 
+        // The public demo: the policies keep its shared users away from passwords, users and the pharmacy's details.
+        if (Demo.DemoAccounts.IsDemo(user.Email))
+            descriptor.Claims[ClaimNames.Demo] = "true";
+
         return (_handler.CreateToken(descriptor), expiresAt);
     }
 }

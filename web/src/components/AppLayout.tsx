@@ -80,9 +80,13 @@ export function AppLayout() {
         <div className="mt-auto border-t p-4">
           <div className="truncate text-sm font-medium">{user?.fullName}</div>
           <div className="truncate text-xs text-muted-foreground">{roles}</div>
-          <Link to="/cambiar-clave" className="mt-2 block text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
-            Cambiar contraseña
-          </Link>
+          {user?.isDemo ? (
+            <p className="mt-2 text-xs text-muted-foreground">Demostración: los datos vuelven a empezar cada día.</p>
+          ) : (
+            <Link to="/cambiar-clave" className="mt-2 block text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+              Cambiar contraseña
+            </Link>
+          )}
           <LogoutButton label="Cerrar sesión" className="mt-3 w-full" />
         </div>
       </aside>

@@ -76,6 +76,14 @@ describe('can (mirror of the API policies)', () => {
     for (const policy of ['manageUsers', 'operateCash', 'manageCatalog', 'managePharmacy'] as const) expect(can(owner, policy)).toBe(false)
   })
 
+  it('keeps the demo owner, whom every visitor shares, away from users and the pharmacy details, like the API', () => {
+    const demoOwner = { ...userWith('Owner'), isDemo: true }
+    expect(can(demoOwner, 'manageUsers')).toBe(false)
+    expect(can(demoOwner, 'managePharmacy')).toBe(false)
+    for (const policy of ['viewDashboard', 'manageCredit', 'paySuppliers', 'reviewDiscrepancies', 'operateCash'] as const)
+      expect(can(demoOwner, policy)).toBe(true)
+  })
+
   it('lets only the owner edit the pharmacy, and keeps the platform administrator out of every pharmacy screen', () => {
     expect(can(userWith('Owner'), 'managePharmacy')).toBe(true)
     expect(can(userWith('Cashier'), 'managePharmacy')).toBe(false)

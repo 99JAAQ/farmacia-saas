@@ -25,6 +25,7 @@ Un ADR (*Architecture Decision Record*) registra una decisión importante: el co
 | [0019](0019-un-contenedor-para-api-y-frontend.md) | Un solo contenedor: la API sirve el frontend en el mismo origen | Aceptada |
 | [0020](0020-despliegue-en-azure-planes-gratuitos.md) | Despliegue en Azure con planes gratuitos, identidad administrada y sin contraseñas | Aceptada |
 | [0021](0021-vender-sin-conexion.md) | Vender sin conexión: una cola local para toda venta, números por bloques y el mostrador como verdad | Aceptada |
+| [0022](0022-demo-publica.md) | Demo pública: entrar por rol sin contraseña y datos que se regeneran cada día | Aceptada |
 
 ## Cómo escribir uno nuevo
 

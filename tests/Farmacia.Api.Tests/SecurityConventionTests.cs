@@ -53,7 +53,7 @@ public class SecurityConventionTests(ApiFactory api)
     {
         // Adding a public endpoint must be a conscious decision: update this list on purpose.
         // Plus the React app's fallback (index.html for client-side routes): the page, not its data.
-        string[] expected = ["api/auth/login", "api/auth/logout", "api/auth/refresh", "health", Hosting.WebHosting.SpaFallbackPattern.Trim('/')];
+        string[] expected = ["api/auth/demo", "api/auth/demo", "api/auth/login", "api/auth/logout", "api/auth/refresh", "health", Hosting.WebHosting.SpaFallbackPattern.Trim('/')];
 
         var anonymous = api.Services.GetRequiredService<EndpointDataSource>().Endpoints
             .OfType<RouteEndpoint>()

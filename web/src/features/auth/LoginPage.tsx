@@ -11,6 +11,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ApiError } from '@/lib/api/http'
+import { DemoAccess } from './DemoAccess'
+import { demoStartPath } from './demo'
 import { safeRedirectPath } from './redirect'
 import { useAuth } from './useAuth'
 
@@ -23,13 +25,14 @@ const loginSchema = z.object({
 type LoginForm = z.infer<typeof loginSchema>
 
 export function LoginPage() {
-  const { status, login } = useAuth()
+  const { status, user, login } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const [serverError, setServerError] = useState<string | null>(null)
 
   // The page the user wanted before being sent here (set by RequireAuth).
-  const returnTo = safeRedirectPath((location.state as { from?: unknown } | null)?.from)
+  const from = (location.state as { from?: unknown } | null)?.from
+  const returnTo = safeRedirectPath(from)
 
   const {
     register,
@@ -42,7 +45,9 @@ export function LoginPage() {
 
   if (status === 'restoring') return <FullScreenLoader label="Recuperando la sesión…" />
   // Offline: the device's last user keeps working (ADR 0021); there is no way to log in without the API anyway.
-  if (status === 'authenticated' || status === 'offline') return <Navigate to={returnTo} replace />
+  // A demo visitor who asked for no page in particular starts where their role shows best.
+  if (status === 'authenticated' || status === 'offline')
+    return <Navigate to={user?.isDemo && from === undefined ? demoStartPath(user) : returnTo} replace />
 
   const onSubmit = handleSubmit(async (values) => {
     setServerError(null)
@@ -55,7 +60,8 @@ export function LoginPage() {
   })
 
   return (
-    <main className="flex min-h-svh items-center justify-center bg-muted p-4">
+    <main className="flex min-h-svh flex-col items-center justify-center gap-4 bg-muted p-4">
+      <DemoAccess />
       <Card className="w-full max-w-sm">
         <CardHeader className="gap-3">
           <Logo />

@@ -34,5 +34,7 @@ public sealed record AuthResult(
 
 /// <param name="PharmacyId">Null only for the platform administrator, who belongs to no pharmacy.</param>
 /// <param name="MustChangePassword">The user has a temporary password: the app asks for a new one before anything else.</param>
+/// <param name="IsDemo">A user of the public demo (ADR 0022): the app hides what the API refuses to them.</param>
 public sealed record AuthenticatedUser(
-    Guid Id, string Email, string FullName, Guid? PharmacyId, IReadOnlyList<string> Roles, bool MustChangePassword);
+    Guid Id, string Email, string FullName, Guid? PharmacyId, IReadOnlyList<string> Roles, bool MustChangePassword,
+    bool IsDemo = false);

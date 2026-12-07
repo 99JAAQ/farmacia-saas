@@ -58,6 +58,8 @@ Al arrancar en Development, `DevelopmentSeeder` crea los siguientes datos solo s
 - un usuario por rol: `dueno@farmacia.dev`, `cajero@farmacia.dev` y `bodega@farmacia.dev`, y el administrador de la plataforma `admin@farmacia.dev` (sin farmacia), con la contraseña de `appsettings.Development.json`;
 - el proveedor "Distribuidora de Desarrollo".
 
+El modo demo también está encendido en Development (`Demo:Enabled` en `appsettings.Development.json`, [ADR 0022](adr/0022-demo-publica.md)). El login muestra los botones "Entrar como dueño, cajero o bodeguero", que llevan a la "Droguería La Esperanza" con una semana de datos generada al entrar. Es otra farmacia, aparte de la de desarrollo.
+
 ### 4. Frontend
 
 ```bash

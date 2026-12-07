@@ -13,4 +13,10 @@ public static class ClaimNames
     /// it: the user can only change the password (or sign out) until then.
     /// </summary>
     public const string MustChangePassword = "pwd_change";
+
+    /// <summary>
+    /// Present (value "true") in the public demo's tokens (ADR 0022). The demo's users cannot change passwords, manage
+    /// users or edit the pharmacy: anyone can enter as them, and those changes would affect every other visitor.
+    /// </summary>
+    public const string Demo = "demo";
 }

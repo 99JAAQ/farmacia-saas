@@ -2,6 +2,8 @@
 
 La demo corre en planes gratuitos de Azure ([ADR 0020](adr/0020-despliegue-en-azure-planes-gratuitos.md)). Se despliega sola después de cada CI exitoso en `main`.
 
+Tiene el **modo demo** encendido (parámetro `enableDemo` de `infra/main.bicep`, variable `Demo__Enabled`; [ADR 0022](adr/0022-demo-publica.md)). El login muestra botones para entrar como dueño, cajero o bodeguero sin contraseña, y el primer ingreso demo de cada día regenera los datos de la farmacia de demostración. Para desplegar una farmacia real, `enableDemo=false`.
+
 ```mermaid
 flowchart LR
     gh[GitHub Actions] -- "OIDC (sin secretos)" --> azure

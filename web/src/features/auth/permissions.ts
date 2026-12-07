@@ -20,7 +20,12 @@ const policies: Record<'manageCatalog' | 'receivePurchases' | 'operateCash' | 'm
 
 export type Policy = keyof typeof policies
 
+/** Refused to the public demo's users, whom every visitor shares (ADR 0022). */
+const notInDemo: ReadonlySet<Policy> = new Set<Policy>(['managePharmacy', 'manageUsers'])
+
 /** Like the API, every policy refuses a user who still has a temporary password. */
 export function can(user: User | null, policy: Policy): boolean {
-  return user !== null && !user.mustChangePassword && user.roles.some((role) => policies[policy].includes(role))
+  if (user === null || user.mustChangePassword) return false
+  if (user.isDemo && notInDemo.has(policy)) return false
+  return user.roles.some((role) => policies[policy].includes(role))
 }

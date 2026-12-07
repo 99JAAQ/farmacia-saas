@@ -57,6 +57,16 @@ sequenceDiagram
 - **La cuenta se bloquea 15 minutos** tras 5 intentos fallidos.
 - **Contraseña:** mínimo 8 caracteres, con mayúscula, minúscula y número, sin exigir símbolo. Es más útil la longitud que la complejidad para alguien que la escribe muchas veces al día.
 
+### Demo pública
+
+Detalle en el [ADR 0022](adr/0022-demo-publica.md). Solo existe donde `Demo:Enabled` está encendido: la demo de Azure y el ambiente de desarrollo.
+
+- `POST /api/auth/demo {role}` abre una sesión **sin contraseña** como uno de los tres usuarios de la farmacia de demostración. Sus correos usan el dominio reservado `demo.invalid`, y su contraseña es aleatoria y nadie la conoce.
+- Su token lleva el claim `demo`. `ManageUsers` y `ManagePharmacy` lo rechazan, y `change-password` responde 403: todos los visitantes comparten esos usuarios.
+- El refresh token de un usuario demo vence a más tardar a la medianoche de Colombia, para que al día siguiente se pase por el restablecimiento de los datos.
+- **Máximo 20 ingresos demo por minuto y por IP** (`RateLimiter`, 429). El endpoint es anónimo y cada llamada crea una sesión.
+- `GET /api/auth/demo` y `POST /api/auth/demo` están en la lista de endpoints anónimos de `SecurityConventionTests`.
+
 ### Usuarios: desactivar y contraseñas temporales
 
 Detalle en el [ADR 0016](adr/0016-usuarios-de-la-farmacia.md).

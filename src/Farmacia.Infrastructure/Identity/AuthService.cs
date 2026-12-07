@@ -112,17 +112,29 @@ internal sealed class AuthService(
         return await IssueAsync(user, familyId: Guid.CreateVersion7(), replacing: null, cancellationToken);
     }
 
+    /// <summary>
+    /// A new session for a user already identified by other means: the public demo's login, which has no password
+    /// (ADR 0022). Never reachable with a user the caller chose freely: <see cref="Demo.DemoSessions"/> passes only
+    /// its own users.
+    /// </summary>
+    internal Task<AuthResult> StartSessionAsync(ApplicationUser user, CancellationToken cancellationToken) =>
+        IssueAsync(user, familyId: Guid.CreateVersion7(), replacing: null, cancellationToken);
+
     private async Task<AuthResult> IssueAsync(
         ApplicationUser user, Guid familyId, RefreshToken? replacing, CancellationToken cancellationToken)
     {
         var now = time.GetUtcNow();
         var roles = (await userManager.GetRolesAsync(user)).ToList();
         var (accessToken, accessTokenExpiresAt) = accessTokens.Issue(user, roles);
+        var isDemo = Demo.DemoAccounts.IsDemo(user.Email);
+
+        var expiresAt = now.AddDays(options.Value.RefreshTokenDays);
+        if (isDemo && Demo.DemoAccounts.SessionEndsBy(now) < expiresAt)
+            expiresAt = Demo.DemoAccounts.SessionEndsBy(now);
 
         // 64 random bytes: impossible to guess, so a plain SHA-256 is enough to store it (no salt needed, unlike passwords).
         var rawRefreshToken = Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(64));
-        var refreshToken = new RefreshToken(
-            user.Id, familyId, Hash(rawRefreshToken), now, now.AddDays(options.Value.RefreshTokenDays));
+        var refreshToken = new RefreshToken(user.Id, familyId, Hash(rawRefreshToken), now, expiresAt);
 
         db.RefreshTokens.Add(refreshToken);
         replacing?.Revoke(now, "Rotated", refreshToken.Id);
@@ -133,7 +145,7 @@ internal sealed class AuthService(
             accessTokenExpiresAt,
             rawRefreshToken,
             refreshToken.ExpiresAt,
-            new AuthenticatedUser(user.Id, user.Email!, user.FullName, user.PharmacyId, roles, user.MustChangePassword));
+            new AuthenticatedUser(user.Id, user.Email!, user.FullName, user.PharmacyId, roles, user.MustChangePassword, isDemo));
     }
 
     private Task<RefreshToken?> FindAsync(string rawToken, CancellationToken cancellationToken)

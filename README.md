@@ -6,7 +6,7 @@ Software de gestión para farmacias en Colombia: punto de venta, caja por turnos
 
 > English summary: [README.en.md](README.en.md)
 
-**Demo:** https://ca-farmacia.politemoss-136a2eb5.centralus.azurecontainerapps.io. Corre en planes gratuitos de Azure, así que la primera visita después de un rato sin uso tarda unos segundos en arrancar.
+**Demo:** https://ca-farmacia.politemoss-136a2eb5.centralus.azurecontainerapps.io. Entre como dueño, cajero o bodeguero con un clic, sin contraseña, a una droguería con una semana de movimiento. Los datos vuelven a empezar cada día ([ADR 0022](docs/adr/0022-demo-publica.md)). Corre en planes gratuitos de Azure, así que la primera visita después de un rato sin uso tarda unos segundos en arrancar.
 
 ## Qué hace
 
@@ -30,6 +30,7 @@ Software de gestión para farmacias en Colombia: punto de venta, caja por turnos
 | Stock por lote con kardex en la misma transacción, FEFO y concurrencia optimista | [ADR 0007](docs/adr/0007-lotes-kardex-y-fefo.md) |
 | Consecutivos sin saltos ni repetidos bajo concurrencia (`MERGE … HOLDLOCK`) | [Base de datos](docs/base-de-datos.md#los-consecutivos-tiquetes-y-devoluciones) |
 | Vender sin conexión: PWA, cola local con un solo camino (en línea o no), números por bloques por equipo, sincronización idempotente e inconsistencias en vez de rechazos | [ADR 0021](docs/adr/0021-vender-sin-conexion.md) |
+| Demo pública sin contraseña que se repara sola cada día, con datos generados por el propio dominio | [ADR 0022](docs/adr/0022-demo-publica.md) |
 | Un solo contenedor para la API y el frontend (cookie `SameSite=Strict` sin CORS) | [ADR 0019](docs/adr/0019-un-contenedor-para-api-y-frontend.md) |
 | Tests que pueden fallar: pruebas de mutación de las reglas importantes | [Desarrollo](docs/desarrollo.md#tests) |
 

@@ -48,6 +48,9 @@ mode leaves it as it is).
 ''')
 param deployBudget bool = true
 
+@description('Public demo (ADR 0022): login buttons for owner, cashier and stock keeper, and data regenerated every day. False for a real pharmacy.')
+param enableDemo bool = true
+
 // The region is part of the suffix: a name stays tied to the region it was first created in (even by a failed
 // attempt), so moving to another region must give new names.
 var suffix = uniqueString(resourceGroup().id, location)
@@ -218,6 +221,7 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = if (deployApp) {
             { name: 'Jwt__SigningKey', secretRef: 'jwt-signing-key' }
             { name: 'Bootstrap__AdminEmail', value: bootstrapAdminEmail }
             { name: 'Bootstrap__AdminPassword', secretRef: 'bootstrap-admin-password' }
+            { name: 'Demo__Enabled', value: string(enableDemo) }
           ]
           probes: [
             {
