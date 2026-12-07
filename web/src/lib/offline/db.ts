@@ -1,5 +1,6 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
 import type { Product } from '@/features/products/api'
+import type { OutboxEntry } from '@/features/sales/outbox'
 import type { User } from '@/lib/api/types'
 
 /**
@@ -8,20 +9,25 @@ import type { User } from '@/lib/api/types'
  * Never a token: only what the screens need.
  */
 interface OfflineSchema extends DBSchema {
-  /** Single values: the device's id, the last session's user. */
+  /** Single values: the device's id, the last session's user, the ticket numbers, kept copies of answers. */
   meta: { key: string; value: unknown }
   /** The POS catalog: active products with their presentations and prices. */
   products: { key: string; value: Product }
+  /** Sales made at the counter and not yet accepted by the server, oldest first by their ticket number. */
+  outbox: { key: string; value: OutboxEntry }
 }
 
 const name = 'farmacia-offline'
 let database: Promise<IDBPDatabase<OfflineSchema>> | null = null
 
 export function offlineDb(): Promise<IDBPDatabase<OfflineSchema>> {
-  database ??= openDB<OfflineSchema>(name, 1, {
-    upgrade(db) {
-      db.createObjectStore('meta')
-      db.createObjectStore('products', { keyPath: 'id' })
+  database ??= openDB<OfflineSchema>(name, 2, {
+    upgrade(db, oldVersion) {
+      if (oldVersion < 1) {
+        db.createObjectStore('meta')
+        db.createObjectStore('products', { keyPath: 'id' })
+      }
+      if (oldVersion < 2) db.createObjectStore('outbox', { keyPath: 'id' })
     },
   })
   return database

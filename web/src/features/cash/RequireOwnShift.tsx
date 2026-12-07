@@ -5,6 +5,7 @@ import { buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { useAuth } from '@/features/auth/useAuth'
 import type { User } from '@/lib/api/types'
+import { withKeptCopy } from '@/lib/offline/keptCopy'
 import { cashKeys, getCurrentCashSession, type CashSession } from './api'
 
 interface Props {
@@ -21,7 +22,9 @@ export function RequireOwnShift({ action, children }: Props) {
   const { user } = useAuth()
   const current = useQuery({
     queryKey: cashKeys.current,
-    queryFn: ({ signal }) => getCurrentCashSession(signal),
+    // Without internet, the shift as it was last seen: selling offline happens in a shift already open (ADR 0021).
+    queryFn: ({ signal }) => withKeptCopy(`cash-current:${user?.id}`, () => getCurrentCashSession(signal)),
+    networkMode: 'always',
   })
 
   if (current.isPending) return <p className="text-sm text-muted-foreground">Cargando…</p>

@@ -14,7 +14,16 @@ import { describeDifference } from './labels'
  * Blind count: asks for the cash counted by hand without showing the expected amount (the server does not send it
  * to the cashier either). Only after closing does it show expected, counted and the difference.
  */
-export function CloseShiftDialog({ session, label = 'Cerrar turno' }: { session: CashSession; label?: string }) {
+export function CloseShiftDialog({
+  session,
+  label = 'Cerrar turno',
+  blockedReason = null,
+}: {
+  session: CashSession
+  label?: string
+  /** Why the shift cannot be closed yet (sales still in this device's queue); null when it can. */
+  blockedReason?: string | null
+}) {
   const queryClient = useQueryClient()
   const [open, setOpen] = useState(false)
   const [countedText, setCountedText] = useState('')
@@ -41,7 +50,10 @@ export function CloseShiftDialog({ session, label = 'Cerrar turno' }: { session:
 
   return (
     <>
-      <Button size="lg" onClick={() => onOpenChange(true)}>{label}</Button>
+      <div className="grid justify-items-end gap-2">
+        <Button size="lg" disabled={blockedReason !== null} onClick={() => onOpenChange(true)}>{label}</Button>
+        {blockedReason && <p role="status" className="max-w-xs text-right text-sm text-warning">{blockedReason}</p>}
+      </div>
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent>
           {closed ? <ClosingResult session={closed} /> : (

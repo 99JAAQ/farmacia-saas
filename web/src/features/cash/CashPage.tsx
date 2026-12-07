@@ -3,6 +3,8 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { formatMoney, formatTime } from '@/lib/format'
+import { useAuth } from '@/features/auth/useAuth'
+import { useOutbox } from '@/features/sales/useOutbox'
 import { cn } from '@/lib/utils'
 import { cashKeys, getCurrentCashSession, type CashSession } from './api'
 import { CloseShiftDialog } from './CloseShiftDialog'
@@ -36,6 +38,11 @@ export function CashPage() {
 function ShiftView({ session }: { session: CashSession }) {
   // The server sends the expected cash only to the owner while the shift is open.
   const canSeeExpected = session.expectedCash !== null
+  const { user } = useAuth()
+  const outbox = useOutbox(user?.pharmacyId)
+  // Sales made on this device and not yet on the server: closing now would count the drawer against an expected
+  // amount without them (ADR 0021). A sale from another device that arrives late is marked as a discrepancy.
+  const unsent = (outbox.data ?? []).filter((entry) => entry.cashSessionId === session.id && entry.status === 'pending')
 
   return (
     <Card>
@@ -75,7 +82,15 @@ function ShiftView({ session }: { session: CashSession }) {
             <span />
           )}
           {(session.isMine || canSeeExpected) && (
-            <CloseShiftDialog session={session} label={session.isMine ? 'Cerrar turno' : 'Cerrar este turno'} />
+            <CloseShiftDialog
+              session={session}
+              label={session.isMine ? 'Cerrar turno' : 'Cerrar este turno'}
+              blockedReason={
+                unsent.length === 0
+                  ? null
+                  : `Hay ${unsent.length === 1 ? '1 venta' : `${unsent.length} ventas`} de este turno sin enviar al servidor. Se envían solas cuando hay internet; cierre después.`
+              }
+            />
           )}
         </div>
       </CardContent>

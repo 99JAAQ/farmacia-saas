@@ -1,4 +1,6 @@
+import type { Product } from '@/features/products/api'
 import type { ProductSelection } from '@/features/products/scan'
+import type { VatRate } from '@/features/purchases/api'
 
 export interface CartUnit {
   id: string
@@ -15,6 +17,10 @@ export interface CartLine {
   quantity: number
   /** The product's presentations, so the line can switch between box, blister and unit. */
   units: CartUnit[]
+  /** To break down the VAT on a ticket made in the browser. Missing in carts saved before the offline POS. */
+  vatRate?: VatRate
+  /** The product or the presentation is no longer in the POS catalog (discontinued): it cannot be sold. */
+  unavailable?: boolean
 }
 
 export type Cart = CartLine[]
@@ -43,6 +49,7 @@ export function addToCart(cart: Cart, { product, saleUnit }: ProductSelection): 
     saleUnitId: saleUnit.id,
     quantity: 1,
     units: product.saleUnits.map(({ id, name, price }) => ({ id, name, price })),
+    vatRate: product.vatRate,
   }
   return [line, ...cart]
 }
@@ -86,4 +93,31 @@ export function estimatedTotal(cart: Cart): number {
 /** The "Fórmula revisada" box is asked for only when some product needs it. */
 export function needsPrescription(cart: Cart): boolean {
   return cart.some((line) => line.requiresPrescription)
+}
+
+/**
+ * The cart with the names, prices and VAT of the POS catalog (ADR 0021): what the cashier sees and charges is the
+ * catalog's current price, even for a cart saved hours ago. A line whose product or presentation left the catalog
+ * is marked unavailable. Without a catalog yet, the cart as it is.
+ */
+export function withCatalogPrices(cart: Cart, products: readonly Product[] | undefined): Cart {
+  if (!products) return cart
+  const byId = new Map(products.map((product) => [product.id, product]))
+  return cart.map((line) => {
+    const product = byId.get(line.productId)
+    if (!product || !product.saleUnits.some((unit) => unit.id === line.saleUnitId)) return { ...line, unavailable: true }
+    return {
+      ...line,
+      productName: product.name,
+      requiresPrescription: product.requiresPrescription,
+      vatRate: product.vatRate,
+      units: product.saleUnits.map(({ id, name, price }) => ({ id, name, price })),
+      unavailable: false,
+    }
+  })
+}
+
+/** Lines that cannot be sold any more, to ask the cashier to remove them. */
+export function unavailableLines(cart: Cart): CartLine[] {
+  return cart.filter((line) => line.unavailable === true)
 }

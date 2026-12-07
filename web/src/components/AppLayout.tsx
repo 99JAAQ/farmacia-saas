@@ -4,6 +4,7 @@ import { useStockAlertCount } from '@/features/inventory/alerts'
 import { LowStockNotice } from '@/features/inventory/StockAlertsWatcher'
 import { can } from '@/features/auth/permissions'
 import { useRealtime } from '@/lib/realtime/useRealtime'
+import { useSalesQueueSender } from '@/features/sales/useOutbox'
 import { usePharmacy } from '@/features/pharmacy/usePharmacy'
 import { Link, NavLink, Outlet } from 'react-router'
 import { Button } from '@/components/ui/button'
@@ -23,6 +24,8 @@ export function AppLayout() {
   const pharmacy = usePharmacy()
   // Live updates for every screen of a pharmacy's user (the hub refuses the platform administrator).
   useRealtime(status === 'authenticated' && user?.pharmacyId != null && !user.mustChangePassword)
+  // Sends the sales queue from any screen (ADR 0021); only with a real session, there is no token offline.
+  useSalesQueueSender(user, status === 'authenticated' && can(user, 'operateCash'))
   const roles = user?.roles.map((role) => roleLabels[role]).join(', ')
   const watchesStock = can(user, 'manageInventory')
   const alertCount = useStockAlertCount(watchesStock)

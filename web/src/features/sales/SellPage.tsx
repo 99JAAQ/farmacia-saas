@@ -8,15 +8,39 @@ import { RequireOwnShift } from '@/features/cash/RequireOwnShift'
 import { customerKeys, type Customer } from '@/features/customers/api'
 import { ProductPicker } from '@/features/products/ProductPicker'
 import type { User } from '@/lib/api/types'
+import { useAuth } from '@/features/auth/useAuth'
 import { formatMoney } from '@/lib/format'
-import { registerSale, saleKeys, type Sale } from './api'
-import { addToCart, changeUnit, emptyCart, estimatedTotal, needsPrescription, removeLine, setQuantity, type Cart } from './cart'
+import { getDeviceId } from '@/lib/offline/device'
+import { uuidv7 } from '@/lib/offline/uuid'
+import { registerSale, saleKeys, type RegisterSaleRequest, type Sale } from './api'
+import {
+  addToCart,
+  changeUnit,
+  emptyCart,
+  estimatedTotal,
+  needsPrescription,
+  removeLine,
+  setQuantity,
+  unavailableLines,
+  withCatalogPrices,
+  type Cart,
+} from './cart'
+import { buildCounterSale } from './counterSale'
+import { enqueueSale } from './outbox'
 import { CartTable } from './CartTable'
 import { PaymentPanel } from './PaymentPanel'
-import { summarizePayment, toAmount, type NonCashRow } from './payment'
+import { summarizePayment, toAmount, type NonCashRow, type PaymentSummary } from './payment'
+import { usePosCatalog } from './posCatalog'
 import { ShiftSales } from './ShiftSales'
 import { TicketDialog } from './Ticket'
+import { nextTicketNumber } from './ticketNumbers'
 import { useCart } from './useCart'
+import { useOutbox } from './useOutbox'
+
+/** What "Cobrar" decided, taken at the moment of charging (the screen is cleared right after). */
+type Charge =
+  | { kind: 'credit'; request: RegisterSaleRequest }
+  | { kind: 'counter'; cart: Cart; payment: PaymentSummary; prescriptionChecked: boolean }
 
 /** Selling needs a shift of one's own: the cash of every sale belongs to whoever opened the register. */
 export function SellPage() {
@@ -25,8 +49,13 @@ export function SellPage() {
 
 function PointOfSale({ user, session }: { user: User; session: CashSession }) {
   const queryClient = useQueryClient()
+  const { status } = useAuth()
   const searchRef = useRef<HTMLInputElement>(null)
-  const [cart, setCart] = useCart(user)
+  const catalog = usePosCatalog()
+  const outbox = useOutbox(user.pharmacyId)
+  const [storedCart, setCart] = useCart(user)
+  // Always with the catalog's current prices: what is shown is what is charged (ADR 0021).
+  const cart = withCatalogPrices(storedCart, catalog.data)
   const [rows, setRows] = useState<NonCashRow[]>([])
   const [creditCustomer, setCreditCustomer] = useState<Customer | null>(null)
   const [cashText, setCashText] = useState('')
@@ -41,11 +70,56 @@ function PointOfSale({ user, session }: { user: User; session: CashSession }) {
     creditCustomer?.credit ?? null,
   )
   const prescriptionNeeded = needsPrescription(cart)
+  const onCredit = rows.some((row) => row.method === 'Credit')
+  const unavailable = unavailableLines(cart)
   const problem =
-    summary.problem ?? (prescriptionNeeded && !prescriptionChecked ? 'Marque que revisó la fórmula médica.' : null)
+    summary.problem ??
+    (prescriptionNeeded && !prescriptionChecked ? 'Marque que revisó la fórmula médica.' : null) ??
+    (unavailable.length > 0 ? `Quite ${unavailable[0].productName}: ya no se vende (está descontinuado).` : null) ??
+    // Credit is checked against the customer's limit at that moment: only with the server (ADR 0021).
+    (onCredit && status !== 'authenticated' ? 'El fiado necesita conexión a internet.' : null) ??
+    (!onCredit && catalog.data === undefined ? (catalog.isError ? catalog.error.message : 'Cargando el catálogo…') : null)
+  const pendingHere = (outbox.data ?? []).filter((entry) => entry.cashSessionId === session.id)
 
   const mutation = useMutation({
-    mutationFn: registerSale,
+    // The queue works without internet: TanStack Query must not hold the mutation until it is "online".
+    networkMode: 'always',
+    mutationFn: async (charge: Charge): Promise<Sale> => {
+      if (charge.kind === 'credit') return registerSale(charge.request)
+
+      const pharmacyId = user.pharmacyId ?? ''
+      const number = await nextTicketNumber(pharmacyId)
+      if (number === null)
+        throw new Error(
+          'Este equipo no tiene números de tiquete reservados. Conéctese a internet un momento para reservarlos y vuelva a cobrar.',
+        )
+      const id = uuidv7()
+      const soldAt = new Date().toISOString()
+      const { request, ticket } = buildCounterSale({
+        id,
+        number,
+        deviceId: await getDeviceId(),
+        cashSessionId: session.id,
+        soldAt,
+        sellerName: user.fullName,
+        cart: charge.cart,
+        payment: charge.payment,
+        prescriptionChecked: charge.prescriptionChecked,
+      })
+      await enqueueSale({
+        id,
+        pharmacyId,
+        soldBy: user.id,
+        cashSessionId: session.id,
+        number,
+        request,
+        ticket,
+        queuedAt: soldAt,
+        status: 'pending',
+        error: null,
+      })
+      return ticket
+    },
     onSuccess: (sale) => {
       setTicket(sale)
       setCart(emptyCart)
@@ -62,18 +136,23 @@ function PointOfSale({ user, session }: { user: User; session: CashSession }) {
   // Any change to the sale makes an earlier error stale (e.g. "not enough stock" after lowering the quantity).
   const edit = (next: (cart: Cart) => Cart) => {
     mutation.reset()
-    setCart(next)
+    // On the priced cart: a presentation added to the catalog since the cart was saved can be chosen too.
+    setCart((current) => next(withCatalogPrices(current, catalog.data)))
   }
 
   const charge = () => {
     if (problem !== null || mutation.isPending) return
-    mutation.mutate({
-      lines: cart.map(({ productId, saleUnitId, quantity }) => ({ productId, saleUnitId, quantity })),
-      payments: summary.payments,
-      prescriptionChecked: prescriptionNeeded && prescriptionChecked,
-      // Only with a credit part: the customer is who the debt goes to.
-      customerId: rows.some((row) => row.method === 'Credit') ? creditCustomer?.id : undefined,
-    })
+    if (onCredit)
+      mutation.mutate({
+        kind: 'credit',
+        request: {
+          lines: cart.map(({ productId, saleUnitId, quantity }) => ({ productId, saleUnitId, quantity })),
+          payments: summary.payments,
+          prescriptionChecked: prescriptionNeeded && prescriptionChecked,
+          customerId: creditCustomer?.id,
+        },
+      })
+    else mutation.mutate({ kind: 'counter', cart, payment: summary, prescriptionChecked })
   }
 
   // F2 charges from anywhere on the page (the cashier's hands stay on the keyboard and the scanner); Esc goes back
@@ -97,8 +176,13 @@ function PointOfSale({ user, session }: { user: User; session: CashSession }) {
     <div className="grid gap-6">
       <div className="flex items-baseline justify-between gap-4">
         <h1 className="text-2xl font-semibold">Vender</h1>
-        <span className="text-sm text-muted-foreground">
-          F2 cobra · Esc vuelve al buscador
+        <span className="flex flex-wrap items-baseline gap-x-4 text-sm text-muted-foreground">
+          {pendingHere.length > 0 && (
+            <span role="status" className="font-medium text-warning">
+              {pendingHere.length === 1 ? '1 venta pendiente de enviar' : `${pendingHere.length} ventas pendientes de enviar`}
+            </span>
+          )}
+          <span>F2 cobra · Esc vuelve al buscador</span>
         </span>
       </div>
 
@@ -108,6 +192,7 @@ function PointOfSale({ user, session }: { user: User; session: CashSession }) {
             ref={searchRef}
             id="pos-search"
             autoFocus
+            catalog={catalog.data}
             onSelect={(selection) => edit((current) => addToCart(current, selection))}
           />
           <CartTable
@@ -182,7 +267,7 @@ function PointOfSale({ user, session }: { user: User; session: CashSession }) {
         <h2 id="shift-sales" className="text-lg font-semibold">
           Ventas de este turno
         </h2>
-        <ShiftSales cashSessionId={session.id} />
+        <ShiftSales cashSessionId={session.id} pending={pendingHere} />
       </section>
 
       <TicketDialog sale={ticket} finalFocus={searchRef} onClose={() => setTicket(null)} />
