@@ -31,6 +31,10 @@ export default defineConfig({
         icons: [{ src: '/favicon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }],
       },
       workbox: {
+        // Take control of the page that installed it, not only of the next one: a cashier who opens the app once and
+        // loses the internet before reloading must still be able to reload it.
+        clientsClaim: true,
+        skipWaiting: true,
         globPatterns: ['**/*.{js,css,html,svg,woff2}'],
         // Any app route opens the app; the API, the hub and the health check are never answered from the cache.
         navigateFallback: '/index.html',

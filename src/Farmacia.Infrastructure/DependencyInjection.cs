@@ -54,6 +54,7 @@ public static class DependencyInjection
         services.AddScoped<IDailySalesData, DailySalesReader>();
         services.AddScoped<ITicketNumberBlockRepository, TicketNumberBlockRepository>();
         services.AddScoped<ISaleDiscrepancyRepository, SaleDiscrepancyRepository>();
+        services.AddScoped<ISaleDiscrepancyReader, SaleDiscrepancyReader>();
         services.AddScoped<IDocumentNumberSequence, DocumentNumberSequence>();
         services.AddScoped<IPlatformPharmacies, PlatformPharmacies>();
         services.AddScoped<IUserAccounts, UserAccounts>();

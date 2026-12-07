@@ -1,13 +1,15 @@
-import { LogOut } from 'lucide-react'
+import { LogoutButton } from './LogoutButton'
 import { OfflineBanner } from './OfflineBanner'
+import { usePendingDiscrepancyCount } from '@/features/discrepancies/api'
 import { useStockAlertCount } from '@/features/inventory/alerts'
 import { LowStockNotice } from '@/features/inventory/StockAlertsWatcher'
 import { can } from '@/features/auth/permissions'
 import { useRealtime } from '@/lib/realtime/useRealtime'
 import { useSalesQueueSender } from '@/features/sales/useOutbox'
 import { usePharmacy } from '@/features/pharmacy/usePharmacy'
-import { Link, NavLink, Outlet } from 'react-router'
-import { Button } from '@/components/ui/button'
+import { useEffect } from 'react'
+import { Link, NavLink, Outlet, useLocation } from 'react-router'
+import { applyUpdateOnNavigation } from '@/lib/offline/appUpdate'
 import { roleLabels } from '@/features/auth/roles'
 import { useAuth } from '@/features/auth/useAuth'
 import { cn } from '@/lib/utils'
@@ -19,7 +21,10 @@ import { sectionsFor } from './navigation'
  * Both read the same sections, filtered by the user's permissions.
  */
 export function AppLayout() {
-  const { user, status, logout } = useAuth()
+  const { user, status } = useAuth()
+  const { pathname } = useLocation()
+  // A new version of the app starts on a move between screens, never in the middle of a sale.
+  useEffect(() => void applyUpdateOnNavigation(), [pathname])
   const sections = sectionsFor(user)
   const pharmacy = usePharmacy()
   // Live updates for every screen of a pharmacy's user (the hub refuses the platform administrator).
@@ -29,6 +34,7 @@ export function AppLayout() {
   const roles = user?.roles.map((role) => roleLabels[role]).join(', ')
   const watchesStock = can(user, 'manageInventory')
   const alertCount = useStockAlertCount(watchesStock)
+  const discrepancyCount = usePendingDiscrepancyCount(status === 'authenticated' && can(user, 'reviewDiscrepancies'))
 
   const links = sections.map(({ to, label, icon: Icon }) => (
     <NavLink
@@ -48,6 +54,11 @@ export function AppLayout() {
       {to === '/alertas' && alertCount > 0 && (
         <span className="ml-auto rounded-full bg-warning/15 px-2 py-0.5 text-xs font-semibold text-warning tabular-nums" aria-label={`${alertCount} alertas`}>
           {alertCount}
+        </span>
+      )}
+      {to === '/inconsistencias' && discrepancyCount > 0 && (
+        <span className="ml-auto rounded-full bg-warning/15 px-2 py-0.5 text-xs font-semibold text-warning tabular-nums" aria-label={`${discrepancyCount} por revisar`}>
+          {discrepancyCount}
         </span>
       )}
     </NavLink>
@@ -72,20 +83,14 @@ export function AppLayout() {
           <Link to="/cambiar-clave" className="mt-2 block text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
             Cambiar contraseña
           </Link>
-          <Button variant="outline" size="sm" className="mt-3 w-full" onClick={() => void logout()}>
-            <LogOut aria-hidden="true" />
-            Cerrar sesión
-          </Button>
+          <LogoutButton label="Cerrar sesión" className="mt-3 w-full" />
         </div>
       </aside>
 
       <header className="border-b bg-sidebar md:hidden">
         <div className="flex items-center justify-between px-4 py-3">
           <Logo />
-          <Button variant="outline" size="sm" onClick={() => void logout()}>
-            <LogOut aria-hidden="true" />
-            Salir
-          </Button>
+          <LogoutButton label="Salir" />
         </div>
         <nav aria-label="Secciones" className="flex gap-1 overflow-x-auto px-3 pb-2">
           {links}

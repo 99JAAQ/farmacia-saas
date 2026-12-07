@@ -96,6 +96,7 @@ Los controllers no nombran roles: usan **políticas con nombre**, definidas en u
 | `ViewDashboard` | Dueño | El resumen del día (`GET /api/dashboard/today`): muestra costos y margen |
 | `UsePharmacy` | Cualquier usuario de una farmacia, sin contraseña temporal (la misma regla que la de respaldo) | El hub de tiempo real `/hubs/pharmacy`, que necesita una política con nombre |
 | `ManagePlatform` | Administrador de la plataforma | `/api/platform/pharmacies`: listar las farmacias y crear una con su dueño |
+| `ReviewDiscrepancies` | Dueño | Las inconsistencias de las ventas que llegaron de la cola del POS (`GET /api/sale-discrepancies`, `POST /api/sale-discrepancies/{id}/review`, con nota obligatoria) |
 | `ManageCredit` | Dueño | Crear clientes, abrir la cuenta de fiado, cambiar el cupo, suspender y reanudar, lista de deudores. Se exige además de `OperateCash` (las dos políticas a la vez) |
 
 - **La fallback policy exige estar autenticado en todo endpoint.** Un controller que olvide `[Authorize]` queda protegido, no expuesto. Los únicos anónimos son `/health`, `login`, `refresh` y `logout` (y la documentación OpenAPI en Development). `SecurityConventionTests` falla si se quita la fallback policy o si aparece un endpoint anónimo nuevo: agregar uno debe ser una decisión consciente.

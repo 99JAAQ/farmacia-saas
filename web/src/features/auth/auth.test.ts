@@ -65,6 +65,10 @@ describe('can (mirror of the API policies)', () => {
     expect(can(userWith('Owner'), 'viewDashboard')).toBe(true)
     expect(can(userWith('Cashier'), 'viewDashboard')).toBe(false)
     expect(can(userWith('StockKeeper'), 'viewDashboard')).toBe(false)
+    // Discrepancies of offline sales: deciding what to do about them is the owner's call (ADR 0021).
+    expect(can(userWith('Owner'), 'reviewDiscrepancies')).toBe(true)
+    expect(can(userWith('Cashier'), 'reviewDiscrepancies')).toBe(false)
+    expect(can(userWith('StockKeeper'), 'reviewDiscrepancies')).toBe(false)
   })
 
   it('allows nothing while the user has a temporary password, like the API', () => {

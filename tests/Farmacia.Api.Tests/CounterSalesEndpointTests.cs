@@ -184,4 +184,52 @@ public class CounterSalesEndpointTests(ApiFactory api)
         Assert.Equal(1, await db.Sales.CountAsync(s => s.Id == saleId));
         Assert.Equal(60, (await db.Batches.SingleAsync(b => b.ProductId == productId)).Quantity);
     }
+
+    [Fact]
+    public async Task TheOwner_ReviewsEachDiscrepancyOnce_WithANote()
+    {
+        var counter = await OpenCounterAsync();
+        var (productId, boxId) = await api.SeedProductWithStockAsync(counter.PharmacyId, tablets: 90);
+        await SyncAsync(counter, Guid.CreateVersion7(), counter.First, productId, boxId, 1, 11_000m); // price changed
+        var owner = await api.LoggedInClientAsync(counter.PharmacyId, Roles.Owner);
+
+        var pending = (await owner.GetFromJsonAsync<JsonElement>("/api/sale-discrepancies")).EnumerateArray().ToList();
+        var flag = Assert.Single(pending);
+        Assert.Equal("PriceDifference", flag.GetProperty("type").GetString());
+        Assert.Equal(counter.First, flag.GetProperty("saleNumber").GetInt64());
+        Assert.False(string.IsNullOrEmpty(flag.GetProperty("soldByName").GetString()));
+        Assert.False(string.IsNullOrEmpty(flag.GetProperty("productName").GetString()));
+        Assert.Equal((12_000m, 11_000m), (flag.GetProperty("expected").GetDecimal(), flag.GetProperty("actual").GetDecimal()));
+        var id = flag.GetProperty("id").GetGuid();
+
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await owner.PostAsJsonAsync($"/api/sale-discrepancies/{id}/review", new { note = " " })).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent,
+            (await owner.PostAsJsonAsync($"/api/sale-discrepancies/{id}/review", new { note = "Precio viejo, se aceptó." })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await owner.PostAsJsonAsync($"/api/sale-discrepancies/{id}/review", new { note = "Otra vez" })).StatusCode);
+
+        Assert.Empty((await owner.GetFromJsonAsync<JsonElement>("/api/sale-discrepancies")).EnumerateArray());
+        var history = Assert.Single((await owner.GetFromJsonAsync<JsonElement>("/api/sale-discrepancies?includeReviewed=true")).EnumerateArray());
+        Assert.Equal("Precio viejo, se aceptó.", history.GetProperty("reviewNote").GetString());
+        Assert.False(string.IsNullOrEmpty(history.GetProperty("reviewedByName").GetString()));
+    }
+
+    [Fact]
+    public async Task OnlyTheOwnerOfThatPharmacy_SeesAndReviewsThem()
+    {
+        var counter = await OpenCounterAsync();
+        var (productId, boxId) = await api.SeedProductWithStockAsync(counter.PharmacyId, tablets: 90);
+        await SyncAsync(counter, Guid.CreateVersion7(), counter.First, productId, boxId, 1, 11_000m);
+        var owner = await api.LoggedInClientAsync(counter.PharmacyId, Roles.Owner);
+        var id = (await owner.GetFromJsonAsync<JsonElement>("/api/sale-discrepancies"))[0].GetProperty("id").GetGuid();
+        var otherOwner = await api.LoggedInClientAsync(await api.CreatePharmacyAsync(), Roles.Owner);
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await counter.Cashier.GetAsync("/api/sale-discrepancies")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden,
+            (await counter.Cashier.PostAsJsonAsync($"/api/sale-discrepancies/{id}/review", new { note = "Yo misma" })).StatusCode);
+        Assert.Empty((await otherOwner.GetFromJsonAsync<JsonElement>("/api/sale-discrepancies")).EnumerateArray());
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await otherOwner.PostAsJsonAsync($"/api/sale-discrepancies/{id}/review", new { note = "Ajena" })).StatusCode);
+    }
 }

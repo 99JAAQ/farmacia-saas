@@ -24,6 +24,8 @@ const keysByTopic: Record<string, QueryKey[]> = {
   suppliers: [['suppliers']],
   pharmacy: [['pharmacy']],
   users: [['users']],
+  // What a counter sale left for the owner to review (ADR 0021).
+  discrepancies: [['discrepancies']],
 }
 
 /** The distinct query prefixes to invalidate for a batch of notices. Unknown topics are ignored (a newer API). */

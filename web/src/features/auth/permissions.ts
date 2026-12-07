@@ -4,7 +4,7 @@ import type { Role, User } from '@/lib/api/types'
  * Mirrors the API's named policies (src/Farmacia.Api/Authentication/Policies.cs).
  * Only for the user experience (hiding routes and buttons): the API is what actually enforces them.
  */
-const policies: Record<'manageCatalog' | 'receivePurchases' | 'operateCash' | 'manageCredit' | 'manageInventory' | 'paySuppliers' | 'managePharmacy' | 'manageUsers' | 'managePlatform' | 'viewDashboard', readonly Role[]> = {
+const policies: Record<'manageCatalog' | 'receivePurchases' | 'operateCash' | 'manageCredit' | 'manageInventory' | 'paySuppliers' | 'managePharmacy' | 'manageUsers' | 'managePlatform' | 'viewDashboard' | 'reviewDiscrepancies', readonly Role[]> = {
   manageCatalog: ['Owner', 'StockKeeper'],
   receivePurchases: ['Owner', 'StockKeeper'],
   operateCash: ['Owner', 'Cashier'],
@@ -15,6 +15,7 @@ const policies: Record<'manageCatalog' | 'receivePurchases' | 'operateCash' | 'm
   manageUsers: ['Owner'],
   managePlatform: ['PlatformAdmin'],
   viewDashboard: ['Owner'],
+  reviewDiscrepancies: ['Owner'],
 }
 
 export type Policy = keyof typeof policies

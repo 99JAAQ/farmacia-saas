@@ -53,6 +53,10 @@ export const router = createBrowserRouter([
             children: [{ path: 'alertas', lazy: page(() => import('@/features/inventory/AlertsPage').then((m) => ({ default: m.AlertsPage }))) }],
           },
           {
+            element: <RequireRole policy="reviewDiscrepancies" />,
+            children: [{ path: 'inconsistencias', lazy: page(() => import('@/features/discrepancies/DiscrepanciesPage').then((m) => ({ default: m.DiscrepanciesPage }))) }],
+          },
+          {
             element: <RequireRole policy="manageUsers" />,
             children: [{ path: 'usuarios', lazy: page(() => import('@/features/users/UsersPage').then((m) => ({ default: m.UsersPage }))) }],
           },

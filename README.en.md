@@ -28,6 +28,7 @@ Management software for pharmacies in Colombia: point of sale, shift-based cash 
   - write-offs of expired batches and adjustments after a physical count;
   - alerts for low stock and upcoming expirations.
 - **Live updates:** the owner's daily dashboard (sales, gross margin, payment methods), stock levels and alerts update by themselves over SignalR.
+- **Works offline:** when the power or the internet goes out, the point of sale keeps selling (cash, card, digital wallets, bank transfer). It prints the ticket with its final number and sends the sales when the connection returns. Whatever no longer matched when they arrived (a price changed meanwhile, stock another register sold) is recorded as a discrepancy for the owner to review.
 - **Multi-tenant:** a platform administrator creates pharmacies and their owners. Each owner creates their own cashiers and stock keepers, who must change their temporary password at first login.
 
 ## Worth a look
@@ -48,6 +49,12 @@ Management software for pharmacies in Colombia: point of sale, shift-based cash 
 - **Concurrency:**
   - optimistic concurrency (RowVersion) on stock batches and credit limits;
   - gap-free ticket numbers through a single `MERGE … HOLDLOCK` statement.
+- **Offline-first POS** ([ADR 0021](docs/adr/0021-vender-sin-conexion.md)):
+  - an installable PWA; the catalog, the cashier's shift and the queue live in IndexedDB;
+  - every sale goes through the same local queue, online or not, so the offline path is never the untested one;
+  - each device gets blocks of ticket numbers from the server, so printed numbers never collide;
+  - syncing is an idempotent `PUT` with a client-generated Guid v7;
+  - the counter is the source of truth: mismatches become discrepancies to review, not rejected sales.
 - **Mutation testing:** every important rule was deliberately broken to prove that its tests fail.
 - **Deployment:**
   - a single container serves both the API and the React app from the same origin;
@@ -60,7 +67,7 @@ Clean Architecture, with dependencies pointing inwards: `Api → Infrastructure 
 
 - **Domain:** has no dependencies and holds the business rules.
 - **Application:** the use cases are MediatR commands and queries. They access data through one repository per aggregate.
-- **Ids:** Guid v7 values generated in the domain, so the offline POS planned for a later phase can create records without collisions.
+- **Ids:** Guid v7 values generated in the domain, so the offline POS can create records without collisions.
 
 ## Stack
 

@@ -114,7 +114,8 @@ cd e2e && npx playwright test                     # end to end (con la app en Do
   - el administrador crea una farmacia y su dueña empieza a trabajar;
   - la contraseña temporal obligatoria;
   - una venta que se ve en vivo en el catálogo y el panel;
-  - el aviso al cruzar el stock mínimo.
+  - el aviso al cruzar el stock mínimo;
+  - vender sin internet (`offline.spec.ts`): una venta en línea, la red cortada y la página recargada, otra venta con el número siguiente del bloque del equipo, la red de vuelta y la venta que llega sola, y la dueña que revisa la inconsistencia (el producto ya se había agotado).
 
   Preparan los datos por la API pública (`tests/api.ts`), como un cliente cualquiera. Cada test crea su propia farmacia, así que corren en paralelo. Todo test falla si la consola del navegador muestra un error o un aviso (`fixtures.ts`), lo que detecta una CSP que bloquee algo o un script servido como HTML. En local usan el Edge instalado; en el CI, Chromium. Una mutación (apagar el tiempo real en el frontend) hace fallar los dos tests de tiempo real.
 - **Un test debe poder fallar.** Para los tests importantes, rompa a propósito el código que protegen y confirme que fallan (prueba de mutación) antes de darlos por buenos.

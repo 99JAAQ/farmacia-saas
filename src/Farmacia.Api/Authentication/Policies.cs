@@ -53,6 +53,12 @@ public static class Policies
     public const string ViewDashboard = nameof(ViewDashboard);
 
     /// <summary>
+    /// Review what differed when counter sales made offline reached the server (prices, negative stock, closed shifts).
+    /// The owner only: deciding what to do about it is the owner's call (ADR 0021).
+    /// </summary>
+    public const string ReviewDiscrepancies = nameof(ReviewDiscrepancies);
+
+    /// <summary>
     /// Any user of a pharmacy, without a temporary password: the same rule as the fallback policy, with a name so the
     /// real-time hub can use it (a hub needs an explicit policy).
     /// </summary>
@@ -80,6 +86,7 @@ public static class Policies
         Add(options, ManagePharmacy, Roles.Owner);
         Add(options, ManageUsers, Roles.Owner);
         Add(options, ViewDashboard, Roles.Owner);
+        Add(options, ReviewDiscrepancies, Roles.Owner);
         Add(options, ManagePlatform, Roles.PlatformAdmin);
     }
 

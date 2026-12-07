@@ -2,7 +2,8 @@ import { test as base, expect, type Page } from '@playwright/test'
 
 /**
  * Every test fails if the browser logs an error or a warning: a script blocked by the CSP, a module served as
- * HTML, a React warning. The only expected one is the 401 of the session check on the login page.
+ * HTML, a React warning. Expected: the 401 of the session check on the login page, and the failed requests while a
+ * test has cut the network.
  */
 export const test = base.extend<{ consoleProblems: string[] }>({
   consoleProblems: [
@@ -11,6 +12,8 @@ export const test = base.extend<{ consoleProblems: string[] }>({
       context.on('console', (message) => {
         if (!['error', 'warning'].includes(message.type())) return
         if (message.text().includes('401')) return
+        // A test that cuts the network on purpose (offline.spec.ts): every request the app tries meanwhile fails.
+        if (message.text().includes('net::ERR_INTERNET_DISCONNECTED')) return
         problems.push(message.text())
       })
       context.on('weberror', (error) => problems.push(error.error().message))

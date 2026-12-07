@@ -61,6 +61,7 @@ Todas las llamadas pasan por `api<T>(url, options)`, que:
 ### Sin conexión (fase 6, ADR 0021)
 
 - **PWA con `vite-plugin-pwa`:** el service worker guarda los archivos de la app (no la API), así que una recarga sin internet abre la app. Se registra en `main.tsx` (sin script inline, por la CSP) y solo en el build de producción. El manifiesto (`/manifest.webmanifest`, instalable, abre en `/vender`) lo sirve la API con su tipo MIME (`WebHosting.ContentTypes`).
+- **Cuándo entra una versión nueva (`lib/offline/appUpdate.ts`):** el service worker toma el control apenas se instala (`clientsClaim` + `skipWaiting`; sin eso, la primera página no quedaba controlada y una recarga sin red no abría la app). El plugin, por defecto, recarga la página cuando se activa una versión nueva: eso podía pasar en medio de una venta. Ahora, si la página arrancó sin service worker no se recarga (ya corre lo más nuevo), y si hay una versión nueva se aplica en el siguiente cambio de pantalla.
 - **IndexedDB (`src/lib/offline/db.ts`, librería `idb`):** el catálogo del POS, el identificador del equipo (`device.ts`, un UUID v7 de `uuid.ts`) y el último usuario. Nunca un token. Se pide almacenamiento persistente para que el navegador no lo borre por falta de espacio.
 - **Estado `offline` de la sesión:** si al cargar la página la API no responde (error de red, no un 401), `AuthProvider` sigue con el último usuario del equipo. `RequireAuth` lo deja pasar y el login lo devuelve a la página. Al volver la red (`online`), intenta recuperar la sesión real. Al cerrar sesión, el equipo olvida al usuario.
 - **`OfflineBanner`** dice que no hay internet y qué sigue funcionando. `useOnline` refleja lo que cree el navegador; para la cola de ventas, una petición fallida cuenta como sin conexión.
@@ -70,7 +71,7 @@ Todas las llamadas pasan por `api<T>(url, options)`, que:
 - **El fiado no pasa por la cola:** sigue por `POST /api/sales` y exige conexión (el cupo se verifica en ese momento).
 - **El carrito siempre con los precios del catálogo actual** (`withCatalogPrices`): lo que se ve es lo que se cobra, aunque el carrito se haya guardado hace horas. Un producto descontinuado se marca y hay que quitarlo.
 - **Copias para trabajar sin red** (`lib/offline/keptCopy.ts`): el turno propio (`RequireOwnShift`) y los datos de la farmacia (encabezado del tiquete). Solo ante un error de red; un 403 o un 404 se muestran.
-- **Ventas del turno:** las de la cola aparecen primero con su estado ("Pendiente de enviar" o "El servidor no la aceptó") y se reimprimen desde la copia del navegador. **No se puede cerrar el turno** mientras tenga ventas de este equipo sin enviar; el aviso "Sin conexión" dice cuántas hay guardadas.
+- **Ventas del turno:** las de la cola aparecen primero con su estado ("Pendiente de enviar" o "El servidor no la aceptó") y se reimprimen desde la copia del navegador. **No se puede cerrar el turno** mientras tenga ventas de este equipo sin enviar; el aviso "Sin conexión" dice cuántas hay guardadas. **Cerrar sesión con ventas propias sin enviar** pide confirmación (`LogoutButton`): solo ese usuario puede enviarlas.
 
 Rutas actuales (`src/router.tsx`):
 
@@ -85,6 +86,7 @@ Rutas actuales (`src/router.tsx`):
 | `/caja` | `operateCash` | Caja: abrir, movimientos, cerrar |
 | `/compras`, `/compras/nueva`, `/compras/:id` | `receivePurchases` (pagar: `paySuppliers`) | Por pagar, borradores y recientes; nueva compra; borrador o detalle con sus pagos |
 | `/catalogo`, `/catalogo/:id` | `manageCatalog` (bajas, ajustes y movimientos: `manageInventory`) | Catálogo con stock y vencimientos; ficha del producto: datos, presentaciones, descontinuar, lotes, bajas y ajustes, movimientos |
+| `/inconsistencias` | `reviewDiscrepancies` | Ventas sin conexión que no cuadraron al llegar: tiquete, cajero, qué pasó y qué hacer; marcar como revisada con una nota; ver las revisadas. Contador en el menú, refrescado por el aviso de tiempo real `discrepancies` |
 | `/usuarios` | `manageUsers` | Usuarios de la farmacia: crear con contraseña temporal, cambiar el rol, desactivar o reactivar, restablecer la contraseña |
 | `/plataforma` | `managePlatform` | Solo el administrador de la plataforma: las farmacias con sus dueños, y "Nueva farmacia" (con el DV del NIT en vivo y el dueño con contraseña temporal) |
 | `/farmacia` | `managePharmacy` | Mi farmacia: nombre, dirección y teléfono del tiquete (el NIT solo se muestra), "Responsable de IVA", y una vista previa del encabezado |

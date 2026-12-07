@@ -17,6 +17,7 @@ Software de gestión para farmacias en Colombia: punto de venta, caja por turnos
 - **Compras y cuentas por pagar**: facturas con bonificaciones, descuentos e IVA mixto. Cada línea crea un lote con su costo real, y los pagos se registran por factura, con alerta de las vencidas.
 - **Inventario**: kardex de cada movimiento con quién lo hizo, bajas de vencidos, ajustes por conteo, y alertas de stock mínimo y vencimientos.
 - **En vivo**: el panel del día del dueño (ventas, margen bruto y medios de pago), el stock y las alertas se actualizan solos (SignalR).
+- **Sin internet**: el punto de venta sigue vendiendo cuando se va la luz o el internet (efectivo, tarjeta, Nequi/Daviplata, transferencia), imprime el tiquete con su número definitivo y envía las ventas solo cuando vuelve la conexión. Lo que ya no cuadraba al llegar (un precio que cambió, stock que otra caja vendió) queda registrado como inconsistencia para que el dueño la revise.
 - **Multi-tenant**: un administrador de la plataforma crea farmacias con su dueño, y el dueño crea a sus cajeros y bodegueros con contraseña temporal obligatoria.
 
 ## Lo técnico que vale la pena mirar
@@ -28,6 +29,7 @@ Software de gestión para farmacias en Colombia: punto de venta, caja por turnos
 | Tiempo real con avisos sin datos, enviados después del commit y derivados de lo que se guardó | [ADR 0017](docs/adr/0017-tiempo-real-con-avisos-delgados.md), [ADR 0018](docs/adr/0018-avisos-desde-lo-que-se-guarda.md) |
 | Stock por lote con kardex en la misma transacción, FEFO y concurrencia optimista | [ADR 0007](docs/adr/0007-lotes-kardex-y-fefo.md) |
 | Consecutivos sin saltos ni repetidos bajo concurrencia (`MERGE … HOLDLOCK`) | [Base de datos](docs/base-de-datos.md#los-consecutivos-tiquetes-y-devoluciones) |
+| Vender sin conexión: PWA, cola local con un solo camino (en línea o no), números por bloques por equipo, sincronización idempotente e inconsistencias en vez de rechazos | [ADR 0021](docs/adr/0021-vender-sin-conexion.md) |
 | Un solo contenedor para la API y el frontend (cookie `SameSite=Strict` sin CORS) | [ADR 0019](docs/adr/0019-un-contenedor-para-api-y-frontend.md) |
 | Tests que pueden fallar: pruebas de mutación de las reglas importantes | [Desarrollo](docs/desarrollo.md#tests) |
 
