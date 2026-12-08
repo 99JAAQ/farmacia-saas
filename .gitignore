@@ -482,5 +482,6 @@ $RECYCLE.BIN/
 *.swp
 
 # Playwright (e2e)
+e2e/video/out/
 playwright-report/
 blob-report/

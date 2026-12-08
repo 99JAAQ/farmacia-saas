@@ -50,6 +50,8 @@ services:
       MediatR__LicenseKey: ${MEDIATR_LICENSE_KEY:-}
       Bootstrap__AdminEmail: ${BOOTSTRAP_ADMIN_EMAIL:-admin@farmacia.local}
       Bootstrap__AdminPassword: ${BOOTSTRAP_ADMIN_PASSWORD:?Set BOOTSTRAP_ADMIN_PASSWORD in .env (see .env.example)}
+      # The public demo (ADR 0022): off, as in a real pharmacy. DEMO_ENABLED=true to record the video (e2e/video).
+      Demo__Enabled: ${DEMO_ENABLED:-false}
     depends_on:
       migrate:
         condition: service_completed_successfully

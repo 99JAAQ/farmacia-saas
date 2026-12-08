@@ -110,9 +110,9 @@ public sealed class DemoDataGenerator(FarmaciaDbContext db, Guid pharmacyId, Dem
         Add("Alcohol antiséptico 350 ml", "Frasco", "Etanol", "70 %", "Solución", false, "Cuidado personal", VatRate.Standard,
             ("Caja x12", 12, 70_000m), ("Frasco", 1, 6_500m), 46_000m, 3, "7702057156789");
 
-        // Two products under their minimum, so the alerts screen has something to show.
+        // Two products under their minimum (low purchases on purpose), so the alerts screen has something to show.
         _products.Single(p => p.Product.Name.StartsWith("Loratadina")).Product.SetMinimumStock(200);
-        _products.Single(p => p.Product.Name.StartsWith("Protector")).Product.SetMinimumStock(12);
+        _products.Single(p => p.Product.Name.StartsWith("Protector")).Product.SetMinimumStock(18);
         _products.Single(p => p.Product.Name.StartsWith("Acetaminofén")).Product.SetMinimumStock(300);
 
         void Add(
@@ -150,17 +150,17 @@ public sealed class DemoDataGenerator(FarmaciaDbContext db, Guid pharmacyId, Dem
         // 25 days ago, cash: the bulk of the stock.
         Receive(andina, "FE-77801", _today.AddDays(-25), PaymentTerm.Cash, dueInDays: null, lines:
         [
-            ("Acetaminofén", 4, _today.AddDays(520)),
+            ("Acetaminofén", 14, _today.AddDays(520)),
             ("Ibuprofeno", 14, _today.AddDays(610)),
-            ("Dolex", 12, _today.AddDays(480)),
-            ("Naproxeno", 8, _today.AddDays(300)),
-            ("Amoxicilina", 6, _today.AddDays(250)),
-            ("Suero", 8, _today.AddDays(200)),
+            ("Dolex", 30, _today.AddDays(480)),
+            ("Naproxeno", 15, _today.AddDays(300)),
+            ("Amoxicilina", 12, _today.AddDays(250)),
+            ("Suero", 30, _today.AddDays(200)),
             ("Loratadina", 15, _today.AddDays(700)),
-            ("Vitamina", 4, _today.AddDays(365)),
-            ("Crema dental", 3, _today.AddDays(800)),
+            ("Vitamina", 8, _today.AddDays(365)),
+            ("Crema dental", 10, _today.AddDays(800)),
             ("Protector", 2, _today.AddDays(540)),
-            ("Alcohol", 2, _today.AddDays(900)),
+            ("Alcohol", 8, _today.AddDays(900)),
         ]);
 
         // 12 days ago, on credit for 30 days: still to pay, not due yet.
@@ -168,7 +168,7 @@ public sealed class DemoDataGenerator(FarmaciaDbContext db, Guid pharmacyId, Dem
         [
             ("Azitromicina", 8, _today.AddDays(330)),
             ("Omeprazol", 12, _today.AddDays(420)),
-            ("Jarabe", 2, _today.AddDays(280)),
+            ("Jarabe", 6, _today.AddDays(280)),
             ("Ibuprofeno", 6, _today.AddDays(640)),
         ]);
     }
@@ -267,7 +267,10 @@ public sealed class DemoDataGenerator(FarmaciaDbContext db, Guid pharmacyId, Dem
             var quantity = unit == item.Small ? _random.Next(1, 3) : 1;
             var batches = _batches.GetValueOrDefault(item.Product.Id, []);
             var available = batches.Where(b => b.ExpirationDate >= DateOnly.FromDateTime(soldAt.DateTime)).Sum(b => b.Quantity);
-            if (available < quantity * unit.ConversionFactor) continue; // sold out: the customer takes something else
+            // The last two boxes are never sold, at any hour: the visitor must find everything in stock (the
+            // generated sales vary with the time of day, the purchases do not).
+            var reserve = 2 * item.Large.ConversionFactor;
+            if (available - quantity * unit.ConversionFactor < reserve) continue; // the customer takes something else
             lines.Add(new SaleLine(item.Product, unit.Id, quantity, batches));
         }
 

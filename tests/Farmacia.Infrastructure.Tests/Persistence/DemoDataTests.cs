@@ -13,8 +13,8 @@ namespace Farmacia.Infrastructure.Tests.Persistence;
 [Collection(SqlServerCollection.Name)]
 public sealed class DemoDataTests(SqlServerFixture fixture)
 {
-    // 15:30 in Colombia: a working afternoon, with the morning's sales already made.
-    private static readonly DateTimeOffset Now = new(2026, 12, 7, 15, 30, 0, TimeSpan.FromHours(-5));
+    // 23:00 in Colombia: the most sales a day can have, the hardest case for the stock to last.
+    private static readonly DateTimeOffset Now = new(2026, 12, 7, 23, 0, 0, TimeSpan.FromHours(-5));
 
     private async Task<(Guid PharmacyId, DemoStaff Staff)> CreatePharmacyWithStaffAsync()
     {
@@ -51,6 +51,18 @@ public sealed class DemoDataTests(SqlServerFixture fixture)
             .ToDictionaryAsync(x => x.BatchId, x => x.Units);
         Assert.All(batches, b => Assert.Equal(kardex[b.Id], b.Quantity));
         Assert.All(batches, b => Assert.True(b.Quantity >= 0));
+
+        // A visitor can sell anything: every product has sellable units, and a box or more unless it is one of the
+        // products left under its minimum on purpose (the alerts).
+        var products = await db.Products.Include(p => p.SaleUnits).Where(p => p.PharmacyId == pharmacyId).ToListAsync();
+        foreach (var product in products)
+        {
+            var sellable = batches.Where(b => b.ProductId == product.Id && b.ExpirationDate >= today).Sum(b => b.Quantity);
+            var box = product.SaleUnits.Max(u => u.ConversionFactor);
+            Assert.True(sellable > 0, $"{product.Name} has no sellable stock left.");
+            if (!product.IsBelowMinimum(sellable))
+                Assert.True(sellable >= box, $"{product.Name} has {sellable} units left, less than a box ({box}).");
+        }
 
         // Tickets numbered 1..N without gaps, and the counter where the next sale continues.
         var numbers = await db.Sales.Where(s => s.PharmacyId == pharmacyId).Select(s => s.Number).OrderBy(n => n).ToListAsync();

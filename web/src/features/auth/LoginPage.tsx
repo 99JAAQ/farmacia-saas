@@ -31,8 +31,7 @@ export function LoginPage() {
   const [serverError, setServerError] = useState<string | null>(null)
 
   // The page the user wanted before being sent here (set by RequireAuth).
-  const from = (location.state as { from?: unknown } | null)?.from
-  const returnTo = safeRedirectPath(from)
+  const returnTo = safeRedirectPath((location.state as { from?: unknown } | null)?.from)
 
   const {
     register,
@@ -45,9 +44,10 @@ export function LoginPage() {
 
   if (status === 'restoring') return <FullScreenLoader label="Recuperando la sesión…" />
   // Offline: the device's last user keeps working (ADR 0021); there is no way to log in without the API anyway.
-  // A demo visitor who asked for no page in particular starts where their role shows best.
+  // A demo visitor starts where their role shows best: the page they were on may belong to the role they just left
+  // (after "Cerrar sesión", the login remembers it).
   if (status === 'authenticated' || status === 'offline')
-    return <Navigate to={user?.isDemo && from === undefined ? demoStartPath(user) : returnTo} replace />
+    return <Navigate to={user?.isDemo ? demoStartPath(user) : returnTo} replace />
 
   const onSubmit = handleSubmit(async (values) => {
     setServerError(null)

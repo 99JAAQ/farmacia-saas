@@ -120,6 +120,15 @@ cd e2e && npx playwright test                     # end to end (con la app en Do
   - vender sin internet (`offline.spec.ts`): una venta en línea, la red cortada y la página recargada, otra venta con el número siguiente del bloque del equipo, la red de vuelta y la venta que llega sola, y la dueña que revisa la inconsistencia (el producto ya se había agotado).
 
   Preparan los datos por la API pública (`tests/api.ts`), como un cliente cualquiera. Cada test crea su propia farmacia, así que corren en paralelo. Todo test falla si la consola del navegador muestra un error o un aviso (`fixtures.ts`), lo que detecta una CSP que bloquee algo o un script servido como HTML. En local usan el Edge instalado; en el CI, Chromium. Una mutación (apagar el tiempo real en el frontend) hace fallar los dos tests de tiempo real.
+- **Video de la demo (`e2e/video/`):** un recorrido de unos 2 minutos, grabado por Playwright sobre la app real, con subtítulos en español e inglés y un cursor visible. Se vuelve a grabar cuando cambia la app, en vez de grabarlo a mano:
+
+  ```bash
+  DEMO_ENABLED=true docker compose --profile app up -d --build   # la app como en producción, con la demo encendida
+  cd e2e && npx playwright install ffmpeg                        # una vez: Playwright graba con su propio ffmpeg
+  npm run video                                                  # video/out/farmacia-demo-es.mp4 y -en.mp4
+  ```
+
+  Necesita además `ffmpeg` en el PATH para convertir a MP4 (H.264). Antes de cada idioma, `video/reset-demo.sh` hace que el día de la farmacia demo vuelva a empezar: mueve sus turnos un día atrás en la base de los contenedores (identifica la farmacia por su NIT y fija el bypass de Row-Level Security solo en esa sesión). Así, cada grabación ve los datos recién generados. Los videos publicados se copian a `docs/media/`. No es parte de los tests: sus pasos tienen esperas para que se pueda leer.
 - **Un test debe poder fallar.** Para los tests importantes, rompa a propósito el código que protegen y confirme que fallan (prueba de mutación) antes de darlos por buenos.
 
 ## Integración continua

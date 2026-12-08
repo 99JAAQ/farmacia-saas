@@ -8,6 +8,10 @@ Software de gestión para farmacias en Colombia: punto de venta, caja por turnos
 
 **Demo:** https://ca-farmacia.politemoss-136a2eb5.centralus.azurecontainerapps.io. Entre como dueño, cajero o bodeguero con un clic, sin contraseña, a una droguería con una semana de movimiento. Los datos vuelven a empezar cada día ([ADR 0022](docs/adr/0022-demo-publica.md)). Corre en planes gratuitos de Azure, así que la primera visita después de un rato sin uso tarda unos segundos en arrancar.
 
+[![Recorrido de 2 minutos: vender, vender sin internet, el panel en vivo, inconsistencias, alertas, fiado y cuentas por pagar](docs/media/farmacia-demo-poster.png)](docs/media/farmacia-demo-es.mp4)
+
+**Video de 2 minutos** ([español](docs/media/farmacia-demo-es.mp4), [inglés](docs/media/farmacia-demo-en.mp4)), grabado por Playwright sobre la app real.
+
 ## Qué hace
 
 - **Punto de venta**: compatible con lector de código de barras, venta fraccionada (caja, blíster, tableta), pago mixto (efectivo, tarjeta, Nequi/Daviplata, transferencia, fiado) y tiquete para impresora térmica de 80 mm. Sale primero lo que vence primero (FEFO).
