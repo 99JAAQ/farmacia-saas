@@ -4,7 +4,7 @@
 
 Management software for pharmacies in Colombia: point of sale, shift-based cash register, batch and expiration tracking, supplier purchases and store credit. It was built for a real pharmacy and designed as a multi-tenant SaaS. Every pharmacy only sees its own data, which is enforced by SQL Server as well as by the code.
 
-> The full documentation is in Spanish, in [`docs/`](docs/README.md). This page is a short summary.
+> This page is a short summary. The essentials are documented in English in [`docs/en/`](docs/en/README.md): [architecture](docs/en/architecture.md), [security](docs/en/security.md), [selling offline](docs/en/offline-sales.md) and [the design decisions](docs/en/decisions.md). The full documentation is in Spanish, in [`docs/`](docs/README.md).
 
 **Live demo:** https://ca-farmacia.politemoss-136a2eb5.centralus.azurecontainerapps.io. Enter as the owner, the cashier or the stock keeper with one click, no password, into a drugstore with a week of activity. The data starts over every day. The app is in Spanish. It runs on Azure's free tiers, so the first visit after a while takes a few seconds to wake up.
 
@@ -72,6 +72,8 @@ Clean Architecture, with dependencies pointing inwards: `Api → Infrastructure 
 - **Domain:** has no dependencies and holds the business rules.
 - **Application:** the use cases are MediatR commands and queries. They access data through one repository per aggregate.
 - **Ids:** Guid v7 values generated in the domain, so the offline POS can create records without collisions.
+
+More in [Architecture](docs/en/architecture.md), and why each design choice was made in [Design decisions](docs/en/decisions.md).
 
 ## Stack
 

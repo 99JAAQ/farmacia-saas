@@ -2,6 +2,8 @@
 
 Esta carpeta explica cómo está construida la aplicación y por qué. Está escrita para quien llega al equipo de desarrollo.
 
+**In English:** [`docs/en/`](en/README.md) resume la arquitectura, la seguridad, la venta sin conexión y las decisiones (ADR) para quien no lee español.
+
 ## Por dónde empezar
 
 | Si necesita… | Lea |
@@ -25,8 +27,8 @@ Esta carpeta explica cómo está construida la aplicación y por qué. Está esc
 | 3. Multi-tenant | Varias farmacias, Row-Level Security, administrador de la plataforma, usuarios | Completa |
 | 4. Tiempo real | SignalR: pantallas en vivo, panel del día, alertas de stock y vencimientos | Completa |
 | 5. Calidad e infra | Docker, CI/CD con GitHub Actions, tests end to end, despliegue en Azure | Completa: la demo está publicada |
-| 6. Offline-first | El POS vende sin internet y sincroniza después | Pendiente |
-| 7. Presentación | Demo desplegada, diagramas, video | Pendiente |
+| 6. Offline-first | El POS vende sin internet y sincroniza después | Completa |
+| 7. Presentación | Demo pública por rol, video del recorrido, documentación esencial en inglés | Completa |
 
 ## Cómo mantener esta documentación
 
